@@ -26,11 +26,6 @@ def find_asset_conflict(
 
     stmt = (
         select(Booking.booking_ref, Booking.start_date, Booking.end_date)
-        .with_hint(
-            Booking,
-            "FORCE INDEX (idx_bookings_status_dates)",
-            dialect_name="mysql",
-        )
         .join(BookingItem, BookingItem.booking_id == Booking.id)
         .where(
             BookingItem.asset_id == asset.id,

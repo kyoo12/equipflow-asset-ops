@@ -227,6 +227,7 @@ export function OpsControlRoom({
     detailReqSeqRef.current += 1;
     setSelectedBookingId(created.id);
     setSelectedBookingDetail(created);
+    setLoadingDetail(false);
     await refreshAll(true);
     return created;
   }
@@ -452,6 +453,7 @@ export function OpsControlRoom({
           onSubmitOpsTriage={handleSubmitOpsTriage}
           onOpenBooking={(id) => void handleOpenBooking(id)}
           pendingTriageIds={pendingTriageIds}
+          pendingBookingIds={pendingBookingIds}
         />
       )}
       </div>

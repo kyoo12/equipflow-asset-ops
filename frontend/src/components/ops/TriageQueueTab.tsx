@@ -36,6 +36,7 @@ interface TriageQueueTabProps {
   ) => Promise<void>;
   onOpenBooking: (bookingId: string) => void;
   pendingTriageIds: Set<string>;
+  pendingBookingIds: Set<string>;
 }
 
 const TRIAGE_STATUS_OPTIONS: Array<{ value: TriageStatus | ''; label: string }> = [
@@ -55,6 +56,7 @@ export function TriageQueueTab({
   onSubmitOpsTriage,
   onOpenBooking,
   pendingTriageIds,
+  pendingBookingIds,
 }: TriageQueueTabProps) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [selectedBookingId, setSelectedBookingId] = useState('');
@@ -209,7 +211,8 @@ export function TriageQueueTab({
       ) : (
         <div className="space-y-3">
           {triageItems.map((item) => {
-            const isPending = pendingTriageIds.has(item.id);
+            const isPending =
+              pendingTriageIds.has(item.id) || pendingBookingIds.has(item.bookingId);
             const canDecide = item.status === 'AWAITING_APPROVAL';
             const patch = item.proposedPatch;
 

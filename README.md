@@ -10,6 +10,14 @@
 - **Client Self-Service Portal**: B2B studio portal authenticated via `X-Portal-Token` with real-time range availability checks, equipment reservation requests, and natural-language schedule/gear change requests.
 - **Asynchronous CRM/ERP Sync & AI Exception Triage**: Celery 5 workers backed by Redis 7 parse inbound change requests (`EXTEND_DATES`, `RESCHEDULE_SLOT`, `ADD_ASSET`, `REPORT_FAULT`, `MANUAL_REVIEW`), evaluate dry-run date/asset conflicts, and execute retriable integrations against HubSpot CRM, EU Accounting ERP, Payment Link, and Dispatch Planner endpoints.
 
+## Interface Previews
+
+| Ops Control Room & Dispatch Board | Split-Pane Inspection & Sync Audit |
+|---|---|
+| ![Ops Dispatch Board](docs/screenshots/01-ops-dispatch-board.png) | ![Booking Inspector & Sync Trail](docs/screenshots/02-booking-inspector-sync.png) |
+| **AI Exception Triage Queue** | **Client Self-Service Rental Portal** |
+| ![AI Triage Queue](docs/screenshots/03-ai-triage-queue.png) | ![Client Self-Service Portal](docs/screenshots/04-client-self-service-portal.png) |
+
 ---
 
 ## System Architecture
@@ -48,7 +56,7 @@ stateDiagram-v2
 
 | Service | Container Name | Image / Build | Host Port | Container Port | Purpose |
 |---|---|---|---|---|---|
-| `web` | `equipflow-web` | `./frontend/Dockerfile` | `5174` | `5173` | React 19 + TypeScript UI & Vite `/api` proxy |
+| `web` | `equipflow-web` | `./frontend/Dockerfile` | `5174` | `80` | Multi-stage React 19 production bundle + Nginx `/api/` reverse proxy |
 | `api` | `equipflow-api` | `./backend/Dockerfile` | `5001` | `5000` | Flask 3.x REST API (`2` Gunicorn workers, `8` threads) |
 | `worker` | `equipflow-worker` | `./backend/Dockerfile` | — | — | Celery 5 worker (`concurrency=4`) for sync & triage |
 | `mysql` | `equipflow-mysql` | `mysql:8.0` | `3308` | `3306` | Primary `equipflow` & test `equipflow_test` databases |
@@ -88,6 +96,14 @@ Access the application:
 
 - **Web Application (Ops Control Room & Client Portal)**: `http://localhost:5174`
 - **Backend REST API Base**: `http://localhost:5001/api/v1`
+
+### 3. Demo Data Seeding (90-Day EU Operations History)
+
+On initial boot, `python -m app.bootstrap` seeds only the 3 reference EU studio accounts and 8 serialized equipment units. To populate a deterministic 90-day operational dataset (6 EU studios across NL/DE/BE, 14 serialized units at ~50% active utilization, 40 non-overlapping bookings across all lifecycle stages, 14 AI triage items including live conflict checks, and ~125 CRM/ERP/dispatch sync logs):
+
+```bash
+docker compose exec api python -m app.seed_history --reset
+```
 
 ---
 

@@ -261,10 +261,23 @@ def list_bookings() -> tuple[object, int]:
             )
         )
 
-    bookings = list(db.session.scalars(stmt).all())
+    limit_raw = request.args.get("limit", "").strip()
+    bookings_all = list(db.session.scalars(stmt).all())
+    total_count = len(bookings_all)
+    if limit_raw:
+        try:
+            limit_val = int(limit_raw)
+        except ValueError as exc:
+            raise ApiError("Query parameter 'limit' must be a positive integer.", 400) from exc
+        if limit_val <= 0:
+            raise ApiError("Query parameter 'limit' must be a positive integer.", 400)
+        bookings = bookings_all[:limit_val]
+    else:
+        bookings = bookings_all
+
     items = [serialize_booking_summary(b) for b in bookings]
     metrics = compute_global_metrics()
-    return jsonify({"items": items, "total": len(items), "metrics": metrics}), 200
+    return jsonify({"items": items, "total": total_count, "metrics": metrics}), 200
 
 
 @api_bp.get("/bookings/<string:booking_id>")
