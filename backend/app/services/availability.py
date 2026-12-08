@@ -5,6 +5,14 @@ from sqlalchemy import select
 from app.extensions import db
 from app.models import Asset, Booking, BookingItem
 
+ACTIVE_BOOKING_STATUSES = (
+    "RESERVED",
+    "DISPATCHED",
+    "ACTIVE_ON_SITE",
+    "RETURN_SCHEDULED",
+    "IN_INSPECTION",
+)
+
 
 def find_asset_conflict(
     asset: Asset,
@@ -17,11 +25,16 @@ def find_asset_conflict(
         return f"Asset {asset.asset_tag} is on MAINTENANCE_HOLD{note}."
 
     stmt = (
-        select(Booking)
+        select(Booking.booking_ref, Booking.start_date, Booking.end_date)
+        .with_hint(
+            Booking,
+            "FORCE INDEX (idx_bookings_status_dates)",
+            dialect_name="mysql",
+        )
         .join(BookingItem, BookingItem.booking_id == Booking.id)
         .where(
             BookingItem.asset_id == asset.id,
-            Booking.status.notin_(("COMPLETED", "CANCELLED")),
+            Booking.status.in_(ACTIVE_BOOKING_STATUSES),
             Booking.start_date <= end_date,
             Booking.end_date >= start_date,
         )
@@ -29,7 +42,7 @@ def find_asset_conflict(
     if exclude_booking_id is not None:
         stmt = stmt.where(Booking.id != exclude_booking_id)
 
-    conflict = db.session.scalars(stmt.limit(1)).first()
+    conflict = db.session.execute(stmt.limit(1)).first()
     if conflict is not None:
         return (
             f"Asset {asset.asset_tag} overlaps with booking {conflict.booking_ref} "
@@ -60,7 +73,7 @@ def get_overlapping_asset_ids(
         .join(Booking, Booking.id == BookingItem.booking_id)
         .where(
             BookingItem.asset_id.in_(asset_ids),
-            Booking.status.notin_(("COMPLETED", "CANCELLED")),
+            Booking.status.in_(ACTIVE_BOOKING_STATUSES),
             Booking.start_date <= end_date,
             Booking.end_date >= start_date,
         )

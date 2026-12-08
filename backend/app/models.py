@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 import uuid
 
 from sqlalchemy import (
@@ -76,7 +77,9 @@ class Customer(db.Model):
     vat_number: Mapped[str] = mapped_column(String(32), nullable=False)
     hubspot_contact_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     hubspot_deal_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    portal_access_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    portal_access_token: Mapped[str] = mapped_column(
+        String(64, collation="utf8mb4_bin"), unique=True, nullable=False
+    )
     crm_sync_status: Mapped[str] = mapped_column(
         Enum(*CRM_SYNC_STATUS_ENUM, name="crm_sync_status_enum"),
         nullable=False,
@@ -113,7 +116,7 @@ class Asset(db.Model):
         Enum(*ASSET_CATEGORY_ENUM, name="asset_category_enum"),
         nullable=False,
     )
-    daily_rate_eur: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    daily_rate_eur: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     condition_status: Mapped[str] = mapped_column(
         Enum(*ASSET_CONDITION_STATUS_ENUM, name="asset_condition_status_enum"),
         nullable=False,
@@ -164,7 +167,7 @@ class Booking(db.Model):
     )
     site_city: Mapped[str] = mapped_column(String(120), nullable=False)
     site_postcode: Mapped[str] = mapped_column(String(24), nullable=False)
-    total_amount_eur: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    total_amount_eur: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     invoice_status: Mapped[str] = mapped_column(
         Enum(*INVOICE_STATUS_ENUM, name="invoice_status_enum"),
         nullable=False,
@@ -218,7 +221,7 @@ class BookingItem(db.Model):
     asset_id: Mapped[int] = mapped_column(
         BIGINT(unsigned=True), ForeignKey("assets.id"), nullable=False
     )
-    quoted_daily_rate_eur: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    quoted_daily_rate_eur: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     inspection_grade: Mapped[str] = mapped_column(
         Enum(*INSPECTION_GRADE_ENUM, name="inspection_grade_enum"),
         nullable=False,
@@ -262,7 +265,7 @@ class TriageRequest(db.Model):
     proposed_patch: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     conflict_free: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     conflict_detail: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    confidence_score: Mapped[float | None] = mapped_column(Numeric(4, 3), nullable=True)
+    confidence_score: Mapped[Decimal | None] = mapped_column(Numeric(4, 3), nullable=True)
     parser_mode: Mapped[str | None] = mapped_column(String(48), nullable=True)
     status: Mapped[str] = mapped_column(
         Enum(*TRIAGE_STATUS_ENUM, name="triage_status_enum"),
@@ -282,6 +285,7 @@ class IntegrationSyncLog(db.Model):
     __tablename__ = "integration_sync_logs"
     __table_args__ = (
         Index("idx_sync_entity_created", "entity_type", "entity_id", "created_at"),
+        Index("idx_sync_entity_id_created", "entity_id", "created_at"),
         {
             "mysql_engine": "InnoDB",
             "mysql_charset": "utf8mb4",

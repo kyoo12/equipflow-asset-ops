@@ -342,3 +342,114 @@ def test_triage_word_boundaries_and_manual_review_approval_guards(
     )
     assert conflict_no_override.status_code == 409
 
+
+def test_triage_plural_extra_days_24h_slot_and_fault_note_persistence(
+    client: FlaskClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    booking = _create_booking(
+        client,
+        asset_ids=[1, 3],
+        start_date="2026-12-01",
+        end_date="2026-12-03",
+    )
+    bid = booking["id"]
+
+    # 1. Plural "2 extra days" without "extend" or "until" -> EXTEND_DATES
+    t_plural = client.post(
+        "/api/v1/triage",
+        json={
+            "bookingId": bid,
+            "sourceChannel": "CLIENT_PORTAL",
+            "rawMessage": "We need 2 extra days on set",
+        },
+    )
+    assert t_plural.status_code == 202
+    plural_id = t_plural.get_json()["id"]
+    tasks_module.analyze_triage_exception.apply(args=[plural_id])
+    plural_dto = next(
+        t for t in client.get("/api/v1/triage").get_json()["items"] if t["id"] == plural_id
+    )
+    assert plural_dto["parsedIntent"] == "EXTEND_DATES"
+    assert plural_dto["proposedPatch"]["newEndDate"] == "2026-12-05"
+    assert plural_dto["proposedPatch"]["deltaAmountEur"] > 0
+
+    # 2. 24-hour colon range "16:00-20:00" without "evening" -> EVENING_16_20
+    t_slot = client.post(
+        "/api/v1/triage",
+        json={
+            "bookingId": bid,
+            "sourceChannel": "CLIENT_PORTAL",
+            "rawMessage": "Move return pickup slot to 16:00-20:00",
+        },
+    )
+    assert t_slot.status_code == 202
+    slot_id = t_slot.get_json()["id"]
+    tasks_module.analyze_triage_exception.apply(args=[slot_id])
+    slot_dto = next(
+        t for t in client.get("/api/v1/triage").get_json()["items"] if t["id"] == slot_id
+    )
+    assert slot_dto["parsedIntent"] == "RESCHEDULE_SLOT"
+    assert slot_dto["proposedPatch"]["newReturnSlot"] == "EVENING_16_20"
+
+    # 3. Approving REPORT_FAULT records fault note on booking.notes & matching BookingItem.inspectionNotes
+    t_fault = client.post(
+        "/api/v1/triage",
+        json={
+            "bookingId": bid,
+            "sourceChannel": "CLIENT_PORTAL",
+            "rawMessage": "Flicker fault on EF-LGT-001 ballast",
+        },
+    )
+    assert t_fault.status_code == 202
+    fault_id = t_fault.get_json()["id"]
+    tasks_module.analyze_triage_exception.apply(args=[fault_id])
+
+    dec_fault = client.post(
+        f"/api/v1/triage/{fault_id}/decide",
+        json={"decision": "APPROVE"},
+    )
+    assert dec_fault.status_code == 200
+    updated_booking = dec_fault.get_json()["booking"]
+    assert updated_booking["notes"] is not None
+    assert "[FAULT EF-LGT-001]" in updated_booking["notes"]
+    assert "Flicker fault on EF-LGT-001 ballast" in updated_booking["notes"]
+
+    lgt_item = next(item for item in updated_booking["items"] if item["assetTag"] == "EF-LGT-001")
+    opt_item = next(item for item in updated_booking["items"] if item["assetTag"] == "EF-OPT-001")
+    assert lgt_item["inspectionNotes"] is not None
+    assert "[FAULT EF-LGT-001]" in lgt_item["inspectionNotes"]
+    assert opt_item["inspectionNotes"] is None
+
+    # 4. Malformed overridePatch.newEndDate returns 400 cleanly after rollback
+    malformed_override = client.post(
+        f"/api/v1/triage/{slot_id}/decide",
+        json={
+            "decision": "APPROVE",
+            "overridePatch": {"newEndDate": "not-a-date", "deltaAmountEur": 0.0, "summary": "bad"},
+        },
+    )
+    assert malformed_override.status_code == 400
+
+    # 5. Gemini parser sends x-goog-api-key header without ?key= in URL
+    import app.services.triage_parser as parser_mod
+
+    captured: dict[str, Any] = {}
+
+    class _FakeGeminiResp:
+        status_code = 500
+
+    def _capture_gemini_post(url: str, headers: dict | None = None, **kwargs: Any) -> _FakeGeminiResp:
+        captured["url"] = url
+        captured["headers"] = headers or {}
+        return _FakeGeminiResp()
+
+    monkeypatch.setattr(parser_mod.requests, "post", _capture_gemini_post)
+    with client.application.app_context():
+        b_obj = db.session.get(Booking, bid)
+        assert b_obj is not None
+        parser_mod._try_gemini_parse("Extend by 1 day", b_obj, [], "secret-gemini-key", "gemini-2.5-flash")
+    assert "key=" not in captured["url"]
+    assert captured["headers"].get("x-goog-api-key") == "secret-gemini-key"
+
+

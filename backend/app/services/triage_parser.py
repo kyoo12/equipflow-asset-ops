@@ -24,12 +24,27 @@ class ParsedTriageResult:
 
 _ISO_DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 _EXTEND_RE = re.compile(
-    r"\b(?:extend|extra\s+day|more\s+day|additional\s+day|keep\s+until|extend\s+until|until\s+\d{4}-\d{2}-\d{2}|to\s+\d{4}-\d{2}-\d{2})\b",
+    r"\b(?:extend|(?:extra|more|additional)\s+days?|keep\s+until|extend\s+until|until\s+\d{4}-\d{2}-\d{2}|to\s+\d{4}-\d{2}-\d{2})\b",
     re.IGNORECASE,
 )
 _DAYS_RE = re.compile(r"\b(\d+)\s*(?:extra|more|additional)?\s*days?\b", re.IGNORECASE)
+_MORNING_SLOT_RE = re.compile(
+    r"(?<!\d-)\b(?:morning|0?8(?::00)?\s*(?:[:\-–]|to)\s*12(?::00)?)\b",
+    re.IGNORECASE,
+)
+_AFTERNOON_SLOT_RE = re.compile(
+    r"(?<!\d-)\b(?:afternoon|12(?::00)?\s*(?:[:\-–]|to)\s*16(?::00)?)\b",
+    re.IGNORECASE,
+)
+_EVENING_SLOT_RE = re.compile(
+    r"(?<!\d-)\b(?:evening|16(?::00)?\s*(?:[:\-–]|to)\s*20(?::00)?)\b",
+    re.IGNORECASE,
+)
 _SLOT_RE = re.compile(
-    r"\b(?:reschedule|slot|window|morning|afternoon|evening|08[:\-]12|12[:\-]16|16[:\-]20)\b",
+    r"\b(?:reschedule|slot|window|morning|afternoon|evening)\b"
+    r"|(?<!\d-)\b(?:0?8(?::00)?\s*(?:[:\-–]|to)\s*12(?::00)?"
+    r"|12(?::00)?\s*(?:[:\-–]|to)\s*16(?::00)?"
+    r"|16(?::00)?\s*(?:[:\-–]|to)\s*20(?::00)?)\b",
     re.IGNORECASE,
 )
 _ADD_RE = re.compile(
@@ -56,12 +71,11 @@ _KEYWORD_MAP: list[tuple[tuple[str, ...], str]] = [
 
 
 def _resolve_slot(message: str, current_slot: str) -> str:
-    lower = message.lower()
-    if re.search(r"\bmorning\b", lower) or re.search(r"\b08[:\-]12\b", lower):
+    if _MORNING_SLOT_RE.search(message):
         return "MORNING_08_12"
-    if re.search(r"\bafternoon\b", lower) or re.search(r"\b12[:\-]16\b", lower):
+    if _AFTERNOON_SLOT_RE.search(message):
         return "AFTERNOON_12_16"
-    if re.search(r"\bevening\b", lower) or re.search(r"\b16[:\-]20\b", lower):
+    if _EVENING_SLOT_RE.search(message):
         return "EVENING_16_20"
     for candidate in SLOT_WINDOW_ENUM:
         if candidate != current_slot:
@@ -270,8 +284,12 @@ def _try_gemini_parse(
 ) -> ParsedTriageResult | None:
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model_name}:generateContent?key={api_key}"
+        f"{model_name}:generateContent"
     )
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": api_key,
+    }
     catalog_summary = [
         {
             "id": a.id,
@@ -314,7 +332,7 @@ def _try_gemini_parse(
     }
 
     try:
-        resp = requests.post(url, json=payload, timeout=8)
+        resp = requests.post(url, headers=headers, json=payload, timeout=8)
         if resp.status_code != 200:
             return None
         data = resp.json()

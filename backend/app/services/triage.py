@@ -249,7 +249,11 @@ def decide_triage(
     # Validate patch fields before locking/mutating
     new_end_date: date | None = None
     if effective_patch.get("newEndDate") is not None:
-        new_end_date = parse_iso_date(effective_patch.get("newEndDate"), "newEndDate")
+        try:
+            new_end_date = parse_iso_date(effective_patch.get("newEndDate"), "newEndDate")
+        except ApiError:
+            db.session.rollback()
+            raise
         if new_end_date < booking.start_date:
             db.session.rollback()
             raise ApiError(
@@ -372,6 +376,36 @@ def decide_triage(
         if booking.status in ("DISPATCHED", "ACTIVE_ON_SITE", "RETURN_SCHEDULED"):
             added_asset.condition_status = "OUT_ON_RENTAL"
             added_asset.updated_at = now
+
+    raw_fault_tag = effective_patch.get("faultAssetTag")
+    fault_tag = (
+        raw_fault_tag.strip().upper()
+        if isinstance(raw_fault_tag, str) and raw_fault_tag.strip()
+        else None
+    )
+    if triage.parsed_intent == "REPORT_FAULT" or fault_tag is not None:
+        raw_summary = effective_patch.get("summary")
+        summary_or_raw = (
+            triage.raw_message.strip()
+            if payload.get("overridePatch") is None and triage.raw_message.strip()
+            else (
+                raw_summary.strip()
+                if isinstance(raw_summary, str) and raw_summary.strip()
+                else triage.raw_message.strip()
+            )
+        )
+        fault_note = f"[FAULT {fault_tag or 'EQUIPMENT'}] {summary_or_raw}".strip()
+        booking.notes = f"{booking.notes}\n{fault_note}" if booking.notes else fault_note
+        if fault_tag is not None:
+            for item in items:
+                item_asset = assets_by_id.get(item.asset_id)
+                if item_asset is not None and item_asset.asset_tag.upper() == fault_tag:
+                    merged_item_note = (
+                        f"{item.inspection_notes}\n{fault_note}"
+                        if item.inspection_notes
+                        else fault_note
+                    )
+                    item.inspection_notes = merged_item_note[:512]
 
     effective_rental_days = (booking.end_date - booking.start_date).days + 1
     new_total = sum(

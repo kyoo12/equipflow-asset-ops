@@ -14,6 +14,12 @@ def test_portal_requires_valid_token_401(client: FlaskClient) -> None:
     )
     assert invalid.status_code == 401
 
+    uppercase = client.get(
+        "/api/v1/portal/overview",
+        headers={"X-Portal-Token": NL_TOKEN.upper()},
+    )
+    assert uppercase.status_code == 401
+
 
 def test_portal_scoping_and_idor_block_403_404(client: FlaskClient) -> None:
     # Create NL booking via portal, ignoring spoofed customerId

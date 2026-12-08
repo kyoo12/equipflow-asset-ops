@@ -175,6 +175,56 @@ def seed_reference_catalog() -> None:
     db.session.commit()
 
 
+def apply_idempotent_schema_upgrades() -> None:
+    token_collation = db.session.scalar(
+        text(
+            """
+            SELECT COLLATION_NAME
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'customers'
+              AND COLUMN_NAME = 'portal_access_token'
+            """
+        )
+    )
+    if token_collation is not None and token_collation != "utf8mb4_bin":
+        logger.info(
+            "Upgrading customers.portal_access_token collation from %s to utf8mb4_bin",
+            token_collation,
+        )
+        db.session.execute(
+            text(
+                "ALTER TABLE customers MODIFY portal_access_token "
+                "VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL"
+            )
+        )
+        db.session.commit()
+
+    idx_exists = (
+        db.session.scalar(
+            text(
+                """
+                SELECT COUNT(*)
+                FROM INFORMATION_SCHEMA.STATISTICS
+                WHERE TABLE_SCHEMA = DATABASE()
+                  AND TABLE_NAME = 'integration_sync_logs'
+                  AND INDEX_NAME = 'idx_sync_entity_id_created'
+                """
+            )
+        )
+        or 0
+    )
+    if int(idx_exists) == 0:
+        logger.info("Creating idx_sync_entity_id_created on integration_sync_logs")
+        db.session.execute(
+            text(
+                "CREATE INDEX idx_sync_entity_id_created "
+                "ON integration_sync_logs (entity_id, created_at)"
+            )
+        )
+        db.session.commit()
+
+
 def run_bootstrap() -> None:
     from app import create_app
 
@@ -182,6 +232,7 @@ def run_bootstrap() -> None:
     with flask_app.app_context():
         wait_for_database()
         db.create_all()
+        apply_idempotent_schema_upgrades()
         seed_reference_catalog()
         logger.info("EquipFlow bootstrap complete.")
 

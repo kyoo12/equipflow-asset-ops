@@ -67,7 +67,10 @@ def validate_slot(raw: object, field_name: str) -> str:
 def get_booking_sync_logs(booking_id: str) -> list[IntegrationSyncLog]:
     stmt = (
         select(IntegrationSyncLog)
-        .where(IntegrationSyncLog.entity_id == str(booking_id))
+        .where(
+            IntegrationSyncLog.entity_id == str(booking_id),
+            IntegrationSyncLog.entity_type.in_(("BOOKING", "INVOICE", "ROUTE_SLOT")),
+        )
         .order_by(IntegrationSyncLog.created_at.desc(), IntegrationSyncLog.id.desc())
     )
     return list(db.session.scalars(stmt).all())

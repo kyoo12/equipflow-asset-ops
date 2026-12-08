@@ -1,4 +1,5 @@
 from datetime import date
+import hmac
 import random
 import time
 import uuid
@@ -54,13 +55,16 @@ def _require_json_body() -> dict:
 
 
 def _require_portal_customer() -> Customer:
-    token = request.headers.get("X-Portal-Token", "").strip()
-    if not token:
+    raw_token = request.headers.get("X-Portal-Token", "").strip()
+    if not raw_token:
         raise ApiError("Missing X-Portal-Token header.", 401)
     customer = db.session.scalars(
-        select(Customer).where(Customer.portal_access_token == token)
+        select(Customer).where(Customer.portal_access_token == raw_token)
     ).first()
-    if customer is None:
+    if customer is None or not hmac.compare_digest(
+        customer.portal_access_token.encode("utf-8"),
+        raw_token.encode("utf-8"),
+    ):
         raise ApiError("Invalid X-Portal-Token.", 401)
     return customer
 
