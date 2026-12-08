@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
-import { fetchCustomers } from './api/client';
+import {
+  fetchCustomers,
+  IS_DEMO_SANDBOX,
+  resetDemoSandboxData,
+} from './api/client';
 import { OpsControlRoom } from './components/ops/OpsControlRoom';
 import { ClientPortal } from './components/portal/ClientPortal';
 import { type AppSurfaceMode, TopModeHeader } from './components/TopModeHeader';
@@ -18,6 +22,7 @@ export function App() {
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [pendingTriageCount, setPendingTriageCount] = useState(0);
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [demoResetSeq, setDemoResetSeq] = useState(0);
 
   // Cross-Component Pending Locks
   const [pendingBookingIds, setPendingBookingIds] = useState<Set<string>>(new Set());
@@ -42,6 +47,16 @@ export function App() {
     return () => {
       cancelled = true;
     };
+  }, [demoResetSeq]);
+
+  const handleResetDemoData = useCallback(() => {
+    void resetDemoSandboxData().then(() => {
+      setBannerError(null);
+      setPendingBookingIds(new Set());
+      setPendingTriageIds(new Set());
+      setPendingAssetIds(new Set());
+      setDemoResetSeq((n) => n + 1);
+    });
   }, []);
 
   const handleBookingPending = useCallback((bookingId: string, active: boolean) => {
@@ -70,6 +85,7 @@ export function App() {
         mode={mode}
         onModeChange={setMode}
         pendingTriageCount={pendingTriageCount}
+        onResetDemoData={IS_DEMO_SANDBOX ? handleResetDemoData : undefined}
       />
 
       <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
@@ -106,6 +122,7 @@ export function App() {
 
         {mode === 'ops' ? (
           <OpsControlRoom
+            key={`ops-${demoResetSeq}`}
             customers={customers}
             pendingBookingIds={pendingBookingIds}
             pendingTriageIds={pendingTriageIds}
@@ -118,6 +135,7 @@ export function App() {
           />
         ) : (
           <ClientPortal
+            key={`portal-${demoResetSeq}`}
             customers={customers}
             onBannerError={setBannerError}
           />

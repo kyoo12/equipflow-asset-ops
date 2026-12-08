@@ -23,6 +23,15 @@ import type {
   TriageStatus,
 } from '../types/api';
 
+export const IS_DEMO_SANDBOX = import.meta.env.VITE_DEMO_SANDBOX === 'true';
+
+export async function resetDemoSandboxData(): Promise<void> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    sandbox.resetDemoSandbox();
+  }
+}
+
 export class ApiClientError extends Error {
   public readonly status: number;
   public readonly conflictingAssetTags?: string[];
@@ -76,6 +85,10 @@ export function isTriageApproveResponse(
 }
 
 export async function fetchHealth(): Promise<HealthResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoFetchHealth();
+  }
   const response = await fetch('/api/v1/health');
   let body: HealthResponseDto | null = null;
   try {
@@ -89,7 +102,11 @@ export async function fetchHealth(): Promise<HealthResponseDto> {
   throw new ApiClientError('Health endpoint unavailable', response.status);
 }
 
-export function fetchCustomers(): Promise<CustomersListResponseDto> {
+export async function fetchCustomers(): Promise<CustomersListResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoFetchCustomers();
+  }
   return requestJson<CustomersListResponseDto>('/api/v1/customers');
 }
 
@@ -101,7 +118,13 @@ export interface AssetsQueryParams {
   onlyAvailable?: boolean;
 }
 
-export function fetchAssets(params: AssetsQueryParams = {}): Promise<AssetsListResponseDto> {
+export async function fetchAssets(
+  params: AssetsQueryParams = {},
+): Promise<AssetsListResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoFetchAssets(params);
+  }
   const search = new URLSearchParams();
   if (params.category) search.set('category', params.category);
   if (params.conditionStatus) search.set('conditionStatus', params.conditionStatus);
@@ -116,10 +139,14 @@ export function fetchAssets(params: AssetsQueryParams = {}): Promise<AssetsListR
   return requestJson<AssetsListResponseDto>(`/api/v1/assets${qs ? `?${qs}` : ''}`);
 }
 
-export function releaseAssetMaintenance(
+export async function releaseAssetMaintenance(
   assetId: number,
   note?: string,
 ): Promise<AssetDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoReleaseAssetMaintenance(assetId, note);
+  }
   return requestJson<AssetDto>(`/api/v1/assets/${assetId}/release-maintenance`, {
     method: 'POST',
     body: JSON.stringify(note ? { note } : {}),
@@ -132,9 +159,13 @@ export interface BookingsQueryParams {
   search?: string;
 }
 
-export function fetchBookings(
+export async function fetchBookings(
   params: BookingsQueryParams = {},
 ): Promise<BookingsListResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoFetchBookings(params);
+  }
   const search = new URLSearchParams();
   if (params.status) search.set('status', params.status);
   if (params.customerId !== undefined) search.set('customerId', String(params.customerId));
@@ -143,21 +174,35 @@ export function fetchBookings(
   return requestJson<BookingsListResponseDto>(`/api/v1/bookings${qs ? `?${qs}` : ''}`);
 }
 
-export function fetchBookingDetail(bookingId: string): Promise<BookingDetailDto> {
+export async function fetchBookingDetail(bookingId: string): Promise<BookingDetailDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoFetchBookingDetail(bookingId);
+  }
   return requestJson<BookingDetailDto>(`/api/v1/bookings/${encodeURIComponent(bookingId)}`);
 }
 
-export function createBooking(payload: CreateBookingPayload): Promise<BookingDetailDto> {
+export async function createBooking(
+  payload: CreateBookingPayload,
+): Promise<BookingDetailDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoCreateBooking(payload);
+  }
   return requestJson<BookingDetailDto>('/api/v1/bookings', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
-export function transitionBooking(
+export async function transitionBooking(
   bookingId: string,
   payload: TransitionBookingPayload,
 ): Promise<BookingDetailDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoTransitionBooking(bookingId, payload);
+  }
   return requestJson<BookingDetailDto>(
     `/api/v1/bookings/${encodeURIComponent(bookingId)}/transition`,
     {
@@ -167,10 +212,14 @@ export function transitionBooking(
   );
 }
 
-export function resyncBooking(
+export async function resyncBooking(
   bookingId: string,
   simulateFailure = false,
 ): Promise<BookingDetailDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoResyncBooking(bookingId, simulateFailure);
+  }
   const headers: Record<string, string> = {};
   if (simulateFailure) {
     headers['X-EquipFlow-Sim-Failure'] = '503';
@@ -185,26 +234,38 @@ export function resyncBooking(
   );
 }
 
-export function fetchTriageRequests(
+export async function fetchTriageRequests(
   status?: TriageStatus | '',
 ): Promise<TriageListResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoFetchTriageRequests(status);
+  }
   const qs = status ? `?status=${encodeURIComponent(status)}` : '';
   return requestJson<TriageListResponseDto>(`/api/v1/triage${qs}`);
 }
 
-export function submitTriageRequest(
+export async function submitTriageRequest(
   payload: SubmitTriagePayload,
 ): Promise<TriageRequestDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoSubmitTriageRequest(payload);
+  }
   return requestJson<TriageRequestDto>('/api/v1/triage', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
-export function decideTriageRequest(
+export async function decideTriageRequest(
   triageId: string,
   payload: DecideTriagePayload,
 ): Promise<TriageDecideResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoDecideTriageRequest(triageId, payload);
+  }
   return requestJson<TriageDecideResponseDto>(
     `/api/v1/triage/${encodeURIComponent(triageId)}/decide`,
     {
@@ -214,7 +275,13 @@ export function decideTriageRequest(
   );
 }
 
-export function fetchPortalOverview(portalToken: string): Promise<PortalOverviewDto> {
+export async function fetchPortalOverview(
+  portalToken: string,
+): Promise<PortalOverviewDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoFetchPortalOverview(portalToken);
+  }
   return requestJson<PortalOverviewDto>('/api/v1/portal/overview', {
     headers: {
       'X-Portal-Token': portalToken,
@@ -222,10 +289,14 @@ export function fetchPortalOverview(portalToken: string): Promise<PortalOverview
   });
 }
 
-export function createPortalBooking(
+export async function createPortalBooking(
   portalToken: string,
   payload: CreatePortalBookingPayload,
 ): Promise<BookingDetailDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoCreatePortalBooking(portalToken, payload);
+  }
   return requestJson<BookingDetailDto>('/api/v1/portal/bookings', {
     method: 'POST',
     headers: {
@@ -235,10 +306,14 @@ export function createPortalBooking(
   });
 }
 
-export function submitPortalTriage(
+export async function submitPortalTriage(
   portalToken: string,
   payload: SubmitPortalTriagePayload,
 ): Promise<TriageRequestDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const sandbox = await import('../demo/demoSandbox');
+    return sandbox.demoSubmitPortalTriage(portalToken, payload);
+  }
   return requestJson<TriageRequestDto>('/api/v1/portal/triage', {
     method: 'POST',
     headers: {
