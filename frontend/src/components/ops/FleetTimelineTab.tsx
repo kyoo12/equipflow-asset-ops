@@ -260,9 +260,9 @@ export function FleetTimelineTab({ assets, bookings, triageItems, selectedBookin
         <div className="overflow-x-auto">
           <div className="min-w-[1060px]">
             <div className="flex border-b border-white/[0.08] bg-[#14171D]">
-              <div className="sticky left-0 z-20 flex w-[240px] shrink-0 items-center justify-between border-r border-white/[0.08] bg-[#14171D] px-3.5 py-2.5">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-300">Serialized Unit / Bay</span>
-                <span className="font-mono text-[10px] tabular-nums text-zinc-400">14d Window</span>
+              <div className="sticky left-0 z-20 flex w-[148px] shrink-0 items-center justify-between border-r border-white/[0.08] bg-[#14171D] px-2.5 py-2.5 sm:w-[240px] sm:px-3.5">
+                <span className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-300">Serialized Unit / Bay</span>
+                <span className="hidden font-mono text-[10px] tabular-nums text-zinc-400 sm:inline">14d Window</span>
               </div>
               <div className="grid flex-1 grid-cols-[repeat(14,minmax(0,1fr))] divide-x divide-white/[0.06]">
                 {days.map((day) => (
@@ -281,9 +281,9 @@ export function FleetTimelineTab({ assets, bookings, triageItems, selectedBookin
             {groupedAssets.map((group) => (
               <Fragment key={group.category}>
                 <div className="flex border-b border-white/[0.07] bg-[#161920]">
-                  <div className="sticky left-0 z-20 flex w-[240px] shrink-0 items-center justify-between border-r border-white/[0.08] bg-[#161920] px-3.5 py-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-zinc-300">{ASSET_CATEGORY_LABELS[group.category]}</span>
-                    <span className="font-mono text-[10px] tabular-nums text-zinc-400">{group.items.length} units</span>
+                  <div className="sticky left-0 z-20 flex w-[148px] shrink-0 items-center justify-between gap-1 border-r border-white/[0.08] bg-[#161920] px-2.5 py-1.5 sm:w-[240px] sm:px-3.5">
+                    <span className="truncate text-[10px] font-semibold uppercase tracking-[0.1em] text-zinc-300">{ASSET_CATEGORY_LABELS[group.category]}</span>
+                    <span className="shrink-0 font-mono text-[10px] tabular-nums text-zinc-400">{group.items.length} units</span>
                   </div>
                   <div className="flex-1" />
                 </div>
@@ -300,8 +300,8 @@ export function FleetTimelineTab({ assets, bookings, triageItems, selectedBookin
                       data-testid={`timeline-row-${asset.assetTag}`}
                       className={`group flex border-b border-white/[0.06] last:border-b-0 ${isHold ? 'bg-hold-hatch' : 'hover:bg-white/[0.015]'}`}
                     >
-                      <div className="sticky left-0 z-20 flex w-[240px] shrink-0 items-center gap-2.5 border-r border-white/[0.08] bg-[#111317] px-3 py-2">
-                        <div className="flex h-9 w-11 shrink-0 items-center justify-center rounded-md border border-white/[0.07] bg-[#17191E] text-zinc-300">
+                      <div className="sticky left-0 z-20 flex w-[148px] shrink-0 items-center gap-2.5 border-r border-white/[0.08] bg-[#111317] px-2.5 py-2 sm:w-[240px] sm:px-3">
+                        <div className="hidden h-9 w-11 shrink-0 items-center justify-center rounded-md border border-white/[0.07] bg-[#17191E] text-zinc-300 sm:flex">
                           <CategorySchematicSvg category={asset.category} className="h-7 w-10" />
                         </div>
                         <div className="min-w-0 flex-1">

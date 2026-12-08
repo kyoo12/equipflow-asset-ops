@@ -36,9 +36,9 @@ export function SystemStatusFooter({
       aria-label="System Infrastructure Status Bar"
       className="no-print print-hide-when-manifest fixed inset-x-0 bottom-0 z-30 h-7 border-t border-white/[0.08] bg-[#0D0F13]/95 backdrop-blur-md"
     >
-      <div className="relative mx-auto flex h-full max-w-[1600px] items-center justify-between gap-4 px-4 font-mono text-[11px] text-zinc-300 sm:px-6">
+      <div className="relative mx-auto flex h-full max-w-[1600px] items-center justify-between gap-2 px-3 font-mono text-[11px] text-zinc-300 sm:gap-4 sm:px-6">
         <div
-          className="flex items-center gap-3 overflow-x-auto whitespace-nowrap"
+          className="flex items-center gap-3 whitespace-nowrap"
           onMouseEnter={() => setPopoverHover(true)}
           onMouseLeave={() => setPopoverHover(false)}
         >
@@ -46,15 +46,15 @@ export function SystemStatusFooter({
             type="button"
             onClick={() => setPopoverPinned((prev) => !prev)}
             aria-expanded={showPopover}
-            className="inline-flex items-center gap-1.5 text-zinc-200 transition-colors hover:text-white"
+            className="inline-flex shrink-0 items-center gap-1.5 text-zinc-200 transition-colors hover:text-white"
           >
             <span className={`h-1.5 w-1.5 rounded-full ${nominal ? 'bg-emerald-400' : healthError ? 'bg-rose-400' : 'bg-[#D99B52]'}`} />
             <span className="font-medium">{nominal ? 'Systems Nominal' : healthError ? 'Telemetry Degraded' : 'Checking Stack'}</span>
             <ChevronUp className={`h-3 w-3 text-zinc-400 transition-transform ${showPopover ? 'rotate-180 text-[#D99B52]' : ''}`} />
           </button>
 
-          <span className="text-white/15">|</span>
-          <span className="tabular-nums text-zinc-300">
+          <span className="hidden text-white/15 sm:inline">|</span>
+          <span className="hidden tabular-nums text-zinc-300 sm:inline">
             Worker Pool: <span className={workers >= 1 ? 'text-zinc-100' : 'text-[#E7B574]'}>{workers >= 1 ? `Active (${workers})` : 'Standby (0)'}</span>
           </span>
           <span className="hidden text-white/15 sm:inline">|</span>
@@ -64,7 +64,7 @@ export function SystemStatusFooter({
             <div
               role="region"
               aria-label="Infrastructure Health Diagnostics"
-              className="fixed bottom-8 left-4 z-40 w-96 rounded-xl border border-white/[0.10] bg-[#14171D] p-3.5 text-xs shadow-2xl sm:left-6"
+              className="fixed bottom-8 left-2 right-2 z-40 rounded-xl border border-white/[0.10] bg-[#14171D] p-3.5 text-xs shadow-2xl sm:left-6 sm:right-auto sm:w-96"
             >
               <div className="flex items-center justify-between border-b border-white/[0.07] pb-2">
                 <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-zinc-300">Stack Diagnostics (/api/v1/health)</span>
@@ -110,10 +110,10 @@ export function SystemStatusFooter({
           )}
         </div>
 
-        <div className="flex items-center gap-3 whitespace-nowrap">
+        <div className="flex items-center gap-2 whitespace-nowrap sm:gap-3">
           <button type="button" onClick={onTogglePolling} className="inline-flex items-center gap-1.5 text-zinc-300 transition-colors hover:text-zinc-100">
             {livePolling ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> : <Pause className="h-3 w-3 text-zinc-400" />}
-            <span className="tabular-nums">{livePolling ? '3s Sync: Live' : '3s Sync: Paused'}</span>
+            <span className="tabular-nums"><span className="hidden sm:inline">3s </span>{livePolling ? 'Sync: Live' : 'Sync: Paused'}</span>
           </button>
           <span className="text-white/15">|</span>
           <button

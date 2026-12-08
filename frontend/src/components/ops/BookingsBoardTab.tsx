@@ -119,14 +119,14 @@ export function BookingsBoardTab({
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-zinc-800 bg-zinc-950/70 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                  <th className="px-4 py-3">Booking Ref</th>
-                  <th className="px-4 py-3">Customer Studio</th>
-                  <th className="px-4 py-3">Window &amp; Slots</th>
-                  <th className="px-4 py-3">Assets</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Sync / Invoice</th>
-                  <th className="px-4 py-3 text-right">Total (EUR)</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-2.5 py-3 xl:px-4">Booking Ref</th>
+                  <th className="px-2.5 py-3 xl:px-4">Customer Studio</th>
+                  <th className="px-2.5 py-3 xl:px-4">Window &amp; Slots</th>
+                  <th className="px-2.5 py-3 xl:px-4">Assets</th>
+                  <th className="px-2.5 py-3 xl:px-4">Status</th>
+                  <th className="hidden px-2.5 py-3 xl:table-cell xl:px-4">Sync / Invoice</th>
+                  <th className="px-2.5 py-3 text-right xl:px-4">Total (EUR)</th>
+                  <th className="px-2.5 py-3 text-right xl:px-4">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/80">
@@ -147,7 +147,7 @@ export function BookingsBoardTab({
                           : 'hover:bg-zinc-850'
                       }`}
                     >
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <td className="whitespace-nowrap px-2.5 py-3 align-top xl:px-4">
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-semibold tabular-nums text-zinc-100">
                             {booking.bookingRef}
@@ -167,7 +167,7 @@ export function BookingsBoardTab({
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 align-top">
+                      <td className="px-2.5 py-3 align-top xl:px-4">
                         <div className="font-medium text-zinc-200">
                           {booking.customerCompanyName}
                         </div>
@@ -176,7 +176,7 @@ export function BookingsBoardTab({
                         </div>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <td className="whitespace-nowrap px-2.5 py-3 align-top xl:px-4">
                         <div className="font-mono tabular-nums text-zinc-200">
                           {booking.startDate} → {booking.endDate}
                         </div>
@@ -190,7 +190,7 @@ export function BookingsBoardTab({
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 align-top">
+                      <td className="px-2.5 py-3 align-top xl:px-4">
                         <div className="flex max-w-[210px] flex-wrap gap-1">
                           {booking.assetTags.map((tag) => (
                             <span
@@ -203,7 +203,7 @@ export function BookingsBoardTab({
                         </div>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <td className="whitespace-nowrap px-2.5 py-3 align-top xl:px-4">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${getBookingStatusBadgeClass(
                             booking.status,
@@ -214,7 +214,7 @@ export function BookingsBoardTab({
                         </span>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 align-top">
+                      <td className="hidden whitespace-nowrap px-2.5 py-3 align-top xl:table-cell xl:px-4">
                         <div className="flex flex-col gap-1">
                           <span
                             className={`inline-flex w-fit items-center gap-1.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${getSyncStatusBadgeClass(
@@ -235,12 +235,12 @@ export function BookingsBoardTab({
                         </div>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-3 text-right align-top font-mono font-semibold tabular-nums text-zinc-100">
+                      <td className="whitespace-nowrap px-2.5 py-3 text-right align-top font-mono font-semibold tabular-nums text-zinc-100 xl:px-4">
                         {formatEur(booking.totalAmountEur)}
                       </td>
 
                       <td
-                        className="whitespace-nowrap px-4 py-3 text-right align-top"
+                        className="whitespace-nowrap px-2.5 py-3 text-right align-top xl:px-4"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {primaryNext && !requiresInspectionDrawer ? (

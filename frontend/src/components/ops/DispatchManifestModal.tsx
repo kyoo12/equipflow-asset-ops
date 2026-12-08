@@ -140,15 +140,15 @@ export function DispatchManifestModal({ open, booking, assets, onClose }: Dispat
           </div>
         </div>
 
-        <div id="dispatch-manifest-print-root" className="light-scroll flex-1 overflow-y-auto bg-[#FAF9F6] p-6 text-[#111111] sm:p-8">
+        <div id="dispatch-manifest-print-root" className="light-scroll flex-1 overflow-y-auto bg-[#FAF9F6] p-3 text-[#111111] sm:p-8">
           <div className="mx-auto max-w-3xl border border-[#18181B] bg-white">
             <div className="grid grid-cols-1 border-b border-[#18181B] sm:grid-cols-12">
               <div className="border-b border-[#18181B] p-4 sm:col-span-8 sm:border-b-0 sm:border-r">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between gap-2 sm:items-center">
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#52524E]">
                     EQUIPFLOW EU LOGISTICS · WAREHOUSE DISPATCH &amp; BENCH QC MANIFEST
                   </span>
-                  <span className="border border-[#18181B] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase">
+                  <span className="shrink-0 border border-[#18181B] px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase">
                     {formatStatusLabel(booking.status)}
                   </span>
                 </div>
@@ -161,7 +161,7 @@ export function DispatchManifestModal({ open, booking, assets, onClose }: Dispat
                 <div className="mt-3">
                   <svg
                     viewBox={`0 0 ${barcodeWidth} 28`}
-                    className="h-7 w-56 text-[#111111]"
+                    className="h-7 w-56 max-w-full text-[#111111]"
                     role="img"
                     aria-label={`Code-128 verification barcode for ${booking.bookingRef}`}
                   >
@@ -198,7 +198,7 @@ export function DispatchManifestModal({ open, booking, assets, onClose }: Dispat
                   01 / Production Studio &amp; EU VAT Entity
                 </div>
                 <div className="mt-1.5 text-sm font-semibold text-[#111111]">{booking.customer.companyName}</div>
-                <div className="mt-1 space-y-0.5 font-mono text-[11px] text-[#272725]">
+                <div className="mt-1 space-y-0.5 break-words font-mono text-[11px] text-[#272725]">
                   <div>COUNTRY: {booking.customer.countryCode} · EU VAT: <span className="font-semibold">{booking.customer.vatNumber}</span></div>
                   <div>CONTACT: {booking.customer.contactName} ({booking.customer.contactEmail})</div>
                 </div>
@@ -207,7 +207,7 @@ export function DispatchManifestModal({ open, booking, assets, onClose }: Dispat
                 <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#52524E]">
                   02 / CRM Reference &amp; Site Delivery
                 </div>
-                <div className="mt-1.5 space-y-0.5 font-mono text-[11px] text-[#272725]">
+                <div className="mt-1.5 space-y-0.5 break-words font-mono text-[11px] text-[#272725]">
                   <div>HUBSPOT DEAL REF: <span className="font-semibold">{booking.hubspotDealId ?? 'UNLINKED'}</span></div>
                   <div>DELIVERY SITE: {booking.siteCity} ({booking.sitePostcode})</div>
                   <div>INVOICE STATE: {formatStatusLabel(booking.invoiceStatus)} · CRM: {booking.hubspotSyncStatus}</div>
@@ -240,51 +240,53 @@ export function DispatchManifestModal({ open, booking, assets, onClose }: Dispat
               <div className="border-b border-[#18181B] bg-white px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#111111]">
                 06 / Serialized Warehouse Pick List &amp; Bench QC Sign-Off
               </div>
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#18181B] bg-[#F3F2EC] font-mono text-[10px] uppercase tracking-[0.06em] text-[#3F3F3C]">
-                    <th className="border-r border-[#D0CEC4] px-3 py-2">Bay</th>
-                    <th className="border-r border-[#D0CEC4] px-3 py-2">Asset Tag</th>
-                    <th className="border-r border-[#D0CEC4] px-3 py-2">Equipment Specification</th>
-                    <th className="border-r border-[#D0CEC4] px-3 py-2">Serial Number</th>
-                    <th className="border-r border-[#D0CEC4] px-3 py-2 text-right">Daily Rate</th>
-                    <th className="px-3 py-2">QC Sign-Off Box</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#D0CEC4]">
-                  {booking.items.map((item) => {
-                    const bayZone = assetById.get(item.assetId)?.warehouseZone ?? 'AMS-BAY-A1';
-                    return (
-                      <tr key={item.id} className="align-middle">
-                        <td className="border-r border-[#D0CEC4] px-3 py-2.5 font-mono text-[11px] font-semibold text-[#111111]">{bayZone}</td>
-                        <td className="border-r border-[#D0CEC4] px-3 py-2.5 font-mono text-[11px] font-semibold text-[#111111]">{item.assetTag}</td>
-                        <td className="border-r border-[#D0CEC4] px-3 py-2.5">
-                          <div className="font-medium text-[#111111]">{item.assetName}</div>
-                          <div className="font-mono text-[10px] uppercase text-[#52524E]">
-                            {ASSET_CATEGORY_LABELS[item.category]}{item.inspectionNotes ? ` · ${item.inspectionNotes}` : ''}
-                          </div>
-                        </td>
-                        <td className="border-r border-[#D0CEC4] px-3 py-2.5 font-mono text-[11px] text-[#272725]">{item.serialNumber}</td>
-                        <td className="border-r border-[#D0CEC4] px-3 py-2.5 text-right font-mono text-[11px] tabular-nums text-[#111111]">
-                          {formatEur(item.quotedDailyRateEur)}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#272725]">
-                            <span className="inline-flex items-center gap-1.5">
-                              <span className="inline-block h-3.5 w-3.5 border border-[#18181B] bg-white" />
-                              <span>OUT</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <span className="inline-block h-3.5 w-3.5 border border-[#18181B] bg-white" />
-                              <span>{formatStatusLabel(item.inspectionGrade)}</span>
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="overflow-x-auto print:overflow-visible">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#18181B] bg-[#F3F2EC] font-mono text-[10px] uppercase tracking-[0.06em] text-[#3F3F3C]">
+                      <th className="border-r border-[#D0CEC4] px-3 py-2">Bay</th>
+                      <th className="border-r border-[#D0CEC4] px-3 py-2">Asset Tag</th>
+                      <th className="border-r border-[#D0CEC4] px-3 py-2">Equipment Specification</th>
+                      <th className="border-r border-[#D0CEC4] px-3 py-2">Serial Number</th>
+                      <th className="border-r border-[#D0CEC4] px-3 py-2 text-right">Daily Rate</th>
+                      <th className="px-3 py-2">QC Sign-Off Box</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#D0CEC4]">
+                    {booking.items.map((item) => {
+                      const bayZone = assetById.get(item.assetId)?.warehouseZone ?? 'AMS-BAY-A1';
+                      return (
+                        <tr key={item.id} className="align-middle">
+                          <td className="border-r border-[#D0CEC4] px-3 py-2.5 font-mono text-[11px] font-semibold text-[#111111]">{bayZone}</td>
+                          <td className="border-r border-[#D0CEC4] px-3 py-2.5 font-mono text-[11px] font-semibold text-[#111111]">{item.assetTag}</td>
+                          <td className="border-r border-[#D0CEC4] px-3 py-2.5">
+                            <div className="font-medium text-[#111111]">{item.assetName}</div>
+                            <div className="font-mono text-[10px] uppercase text-[#52524E]">
+                              {ASSET_CATEGORY_LABELS[item.category]}{item.inspectionNotes ? ` · ${item.inspectionNotes}` : ''}
+                            </div>
+                          </td>
+                          <td className="border-r border-[#D0CEC4] px-3 py-2.5 font-mono text-[11px] text-[#272725]">{item.serialNumber}</td>
+                          <td className="border-r border-[#D0CEC4] px-3 py-2.5 text-right font-mono text-[11px] tabular-nums text-[#111111]">
+                            {formatEur(item.quotedDailyRateEur)}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#272725]">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="inline-block h-3.5 w-3.5 border border-[#18181B] bg-white" />
+                                <span>OUT</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="inline-block h-3.5 w-3.5 border border-[#18181B] bg-white" />
+                                <span>{formatStatusLabel(item.inspectionGrade)}</span>
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 border-t border-[#18181B] text-xs sm:grid-cols-12">

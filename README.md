@@ -2,6 +2,14 @@
 
 **EquipFlow** is a European B2B technical-equipment rental operations platform combining serialized asset dispatch, a token-scoped customer self-service portal, asynchronous two-way CRM/ERP integration synchronization, and human-in-the-loop exception triage.
 
+> ### Live Interactive Browser Demo
+>
+> **Launch Instant Dual-Surface Sandbox:** **[https://kyoo12.github.io/equipflow-asset-ops/](https://kyoo12.github.io/equipflow-asset-ops/)**
+>
+> Test both the dark **Ops Control Room** and the Warm-Stone **B2B Client Self-Service Portal** directly in your browser—pre-populated with a live-shifted 90-day EU studio dispatch dataset (6 studios across NL/DE/BE, 14 serialized units, 40 bookings, 14 triage amendments, and 131 CRM/ERP sync logs) and a 1-click **Interactive Demo · Reset Data** control—or boot the full 5-container **Flask 3 + MySQL 8.0 (`SELECT ... FOR UPDATE`) + Celery 5 + Redis 7 + Nginx** stack locally via Docker Compose below.
+
+![Human-in-the-Loop Triage Conflict-Resolution Workflow](docs/screenshots/10-triage-override-workflow.gif)
+
 ## Core Capabilities
 
 - **Ops Control Room & Divided Metrics Ribbon**: Warm-graphite operational control room (`Plus Jakarta Sans` + `JetBrains Mono`) with a divided 5-cell operational metrics ribbon, monochrome dot-indicator status discipline, serialized fleet matrix with CAD schematics, split-pane booking & integration audit inspector, and a compact 28px bottom system diagnostics bar (`MySQL 8.0`, `Redis 7`, `Celery 5`, parser telemetry).
@@ -13,11 +21,27 @@
 
 ## Interface Previews
 
+### Before / After — Human-in-the-Loop Triage Conflict Resolution (`+4d OVERLAP DETECTED` → `+2d CONFLICT FREE`)
+
+![Before and After Triage Conflict Resolution](docs/screenshots/09-triage-override-before-after.png)
+
+### Operational Control Room, CAD Schematics & B2B Studio Portal
+
 | Ops Control Room & Dispatch Ledger | 14-Day Fleet Schedule Timeline |
 |---|---|
 | ![Ops Dispatch Board](docs/screenshots/01-ops-dispatch-board.png) | ![14-Day Fleet Schedule Timeline](docs/screenshots/02-fleet-schedule-timeline.png) |
-| **Human-in-the-Loop Triage Patch Editor** | **Client Self-Service Studio Portal** |
+| **Human-in-the-Loop Triage Patch Editor** | **Client Self-Service Studio Portal (Desktop)** |
 | ![Triage Override Patch Editor](docs/screenshots/03-ai-triage-patch-editor.png) | ![Client Self-Service Portal](docs/screenshots/04-client-self-service-portal.png) |
+| **Printable EU Technical Dispatch & Bench QC Manifest** | **Bench QC Inspector & HubSpot 503 Recovery Trail** |
+| ![Printable Dispatch and Bench QC Manifest](docs/screenshots/05-swiss-dispatch-manifest.png) | ![Bench QC Inspector and CRM Sync Recovery](docs/screenshots/06-qc-inspector-sync-recovery.png) |
+| **Serialized Fleet Matrix & 1px CAD Schematics** | **New Dispatch Booking & Live Overlap Lock Modal** |
+| ![Serialized Fleet Matrix and CAD Schematics](docs/screenshots/07-fleet-matrix-cad-grid.png) | ![New Dispatch Booking Modal](docs/screenshots/08-new-dispatch-booking-modal.png) |
+
+### Responsive Mobile B2B Studio Portal
+
+<p align="left">
+  <img src="docs/screenshots/11-mobile-studio-portal.png" alt="Mobile Warm-Stone B2B Studio Portal" width="280" />
+</p>
 
 ---
 
@@ -192,4 +216,11 @@ docker compose exec -T api pytest -v
 cd frontend
 npx tsc --noEmit
 npm run build
+npm run build:demo
 ```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE) — Copyright (c) 2026 Aelon Farkash (Pixel & Mesh).

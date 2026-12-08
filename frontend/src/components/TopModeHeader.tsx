@@ -20,7 +20,7 @@ export function TopModeHeader({
 
   return (
     <header
-      className={`no-print print-hide-when-manifest sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${
+      className={`no-print print-hide-when-manifest sm:sticky sm:top-0 z-30 border-b backdrop-blur-md transition-colors ${
         isPortal
           ? 'border-[#E2E0D8] bg-[#FAF9F6]/95 text-[#141413]'
           : 'border-white/[0.07] bg-[#0B0C0E]/95 text-zinc-100'

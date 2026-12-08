@@ -78,7 +78,7 @@ export function App() {
       className={
         isPortal
           ? 'light-scroll min-h-screen bg-[#F4F3EF] text-[#141413] [color-scheme:light]'
-          : 'min-h-screen bg-[#0B0C0E] pb-11 text-zinc-100 [color-scheme:dark]'
+          : 'min-h-screen bg-[#0B0C0E] pb-16 text-zinc-100 [color-scheme:dark]'
       }
     >
       <TopModeHeader
