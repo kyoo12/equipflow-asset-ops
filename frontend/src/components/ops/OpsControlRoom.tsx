@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bot, ClipboardList, Cpu } from 'lucide-react';
 import {
   createBooking,
@@ -99,6 +99,8 @@ export function OpsControlRoom({
     useState<BookingDetailDto | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [newBookingOpen, setNewBookingOpen] = useState(false);
+  const selectedBookingIdRef = useRef<string | null>(null);
+  const detailReqSeqRef = useRef<number>(0);
 
   const refreshAll = useCallback(
     async (silent = false) => {
@@ -134,9 +136,12 @@ export function OpsControlRoom({
         setAssets(assetsRes.items);
         setTriageItems(triageRes.items);
 
-        if (selectedBookingId) {
-          const detail = await fetchBookingDetail(selectedBookingId);
-          setSelectedBookingDetail(detail);
+        const targetBookingId = selectedBookingIdRef.current;
+        if (targetBookingId) {
+          const detail = await fetchBookingDetail(targetBookingId);
+          if (selectedBookingIdRef.current === targetBookingId) {
+            setSelectedBookingDetail(detail);
+          }
         }
       } catch (err: unknown) {
         if (!silent) {
@@ -175,24 +180,51 @@ export function OpsControlRoom({
     };
   }, [livePolling, refreshAll]);
 
+  function handleCloseInspector() {
+    selectedBookingIdRef.current = null;
+    detailReqSeqRef.current += 1;
+    setSelectedBookingId(null);
+    setSelectedBookingDetail(null);
+    setLoadingDetail(false);
+  }
+
   async function handleOpenBooking(bookingId: string) {
+    selectedBookingIdRef.current = bookingId;
+    const reqSeq = ++detailReqSeqRef.current;
     setSelectedBookingId(bookingId);
+    if (selectedBookingDetail?.id !== bookingId) {
+      setSelectedBookingDetail(null);
+    }
     setLoadingDetail(true);
     onBannerError(null);
     try {
       const detail = await fetchBookingDetail(bookingId);
-      setSelectedBookingDetail(detail);
+      if (
+        selectedBookingIdRef.current === bookingId &&
+        detailReqSeqRef.current === reqSeq
+      ) {
+        setSelectedBookingDetail(detail);
+      }
     } catch (err: unknown) {
-      onBannerError(
-        err instanceof Error ? err.message : 'Failed to load booking detail',
-      );
+      if (selectedBookingIdRef.current === bookingId) {
+        onBannerError(
+          err instanceof Error ? err.message : 'Failed to load booking detail',
+        );
+      }
     } finally {
-      setLoadingDetail(false);
+      if (
+        selectedBookingIdRef.current === bookingId &&
+        detailReqSeqRef.current === reqSeq
+      ) {
+        setLoadingDetail(false);
+      }
     }
   }
 
   async function handleCreateBooking(payload: CreateBookingPayload) {
     const created = await createBooking(payload);
+    selectedBookingIdRef.current = created.id;
+    detailReqSeqRef.current += 1;
     setSelectedBookingId(created.id);
     setSelectedBookingDetail(created);
     await refreshAll(true);
@@ -211,7 +243,7 @@ export function OpsControlRoom({
         targetStatus,
         itemInspections,
       });
-      if (selectedBookingId === bookingId) {
+      if (selectedBookingIdRef.current === bookingId) {
         setSelectedBookingDetail(updated);
       }
       await refreshAll(true);
@@ -229,7 +261,7 @@ export function OpsControlRoom({
     onBannerError(null);
     try {
       const updated = await resyncBooking(bookingId, simulateFailure);
-      if (selectedBookingId === bookingId) {
+      if (selectedBookingIdRef.current === bookingId) {
         setSelectedBookingDetail(updated);
       }
       await refreshAll(true);
@@ -261,11 +293,23 @@ export function OpsControlRoom({
     triageId: string,
     decision: 'APPROVE' | 'REJECT',
   ) {
+    const targetBookingId =
+      triageItems.find((t) => t.id === triageId)?.bookingId ??
+      selectedBookingDetail?.triageRequests.find((t) => t.id === triageId)
+        ?.bookingId ??
+      null;
+
     onTriagePending(triageId, true);
+    if (targetBookingId) {
+      onBookingPending(targetBookingId, true);
+    }
     onBannerError(null);
     try {
       const res = await decideTriageRequest(triageId, { decision });
-      if (isTriageApproveResponse(res) && selectedBookingId === res.booking.id) {
+      if (
+        isTriageApproveResponse(res) &&
+        selectedBookingIdRef.current === res.booking.id
+      ) {
         setSelectedBookingDetail(res.booking);
       }
       await refreshAll(true);
@@ -275,6 +319,9 @@ export function OpsControlRoom({
       );
     } finally {
       onTriagePending(triageId, false);
+      if (targetBookingId) {
+        onBookingPending(targetBookingId, false);
+      }
     }
   }
 
@@ -296,8 +343,9 @@ export function OpsControlRoom({
   }
 
   return (
-    <div className="space-y-6">
-      <TelemetryKpiHeader
+    <>
+      <div className="space-y-6">
+        <TelemetryKpiHeader
         health={health}
         healthError={healthError}
         metrics={metrics}
@@ -406,14 +454,13 @@ export function OpsControlRoom({
           pendingTriageIds={pendingTriageIds}
         />
       )}
+      </div>
 
       <BookingInspectorDrawer
-        booking={selectedBookingDetail}
+        isOpen={selectedBookingId !== null}
+        booking={selectedBookingId ? selectedBookingDetail : null}
         loading={loadingDetail}
-        onClose={() => {
-          setSelectedBookingId(null);
-          setSelectedBookingDetail(null);
-        }}
+        onClose={handleCloseInspector}
         onTransition={handleTransitionBooking}
         onResync={handleResyncBooking}
         onDecideTriage={handleDecideTriage}
@@ -427,6 +474,6 @@ export function OpsControlRoom({
         onClose={() => setNewBookingOpen(false)}
         onCreateBooking={handleCreateBooking}
       />
-    </div>
+    </>
   );
 }

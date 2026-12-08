@@ -33,6 +33,7 @@ import {
 } from '../../utils/format';
 
 interface BookingInspectorDrawerProps {
+  isOpen: boolean;
   booking: BookingDetailDto | null;
   loading: boolean;
   onClose: () => void;
@@ -53,6 +54,7 @@ interface InspectionDraft {
 }
 
 export function BookingInspectorDrawer({
+  isOpen,
   booking,
   loading,
   onClose,
@@ -124,7 +126,7 @@ export function BookingInspectorDrawer({
     });
   }, [booking]);
 
-  if (!booking && !loading) return null;
+  if (!isOpen) return null;
 
   const isBookingPending = booking ? pendingBookingIds.has(booking.id) : false;
   const nextTargets = booking ? NEXT_BOOKING_TRANSITIONS[booking.status] : [];
@@ -211,8 +213,10 @@ export function BookingInspectorDrawer({
             </div>
           ) : (
             <div className="flex items-center gap-2 text-xs text-zinc-400">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Loading booking detail...</span>
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>
+                {loading ? 'Loading booking detail...' : 'Preparing inspector...'}
+              </span>
             </div>
           )}
 
@@ -261,7 +265,7 @@ export function BookingInspectorDrawer({
                               : 'border-zinc-800 bg-zinc-900 text-zinc-500'
                         }`}
                       >
-                        {step.replace('_', ' ')}
+                        {step.replace(/_/g, ' ')}
                       </div>
                     );
                   })}
@@ -473,7 +477,11 @@ export function BookingInspectorDrawer({
                           <div className="mt-2.5 flex items-center gap-2">
                             <button
                               type="button"
-                              disabled={isTriagePending || tr.conflictFree === false}
+                              disabled={
+                                isTriagePending ||
+                                isBookingPending ||
+                                tr.conflictFree === false
+                              }
                               onClick={() => onDecideTriage(tr.id, 'APPROVE')}
                               className="inline-flex items-center gap-1 rounded bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-40"
                             >
@@ -486,7 +494,7 @@ export function BookingInspectorDrawer({
                             </button>
                             <button
                               type="button"
-                              disabled={isTriagePending}
+                              disabled={isTriagePending || isBookingPending}
                               onClick={() => onDecideTriage(tr.id, 'REJECT')}
                               className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-40"
                             >

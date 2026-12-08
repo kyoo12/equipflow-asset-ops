@@ -319,9 +319,11 @@ export function NewBookingModal({
                           {asset.assetTag}
                         </span>
                         <span
-                          className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${getAssetConditionBadgeClass(
-                            asset.conditionStatus,
-                          )}`}
+                          className={`rounded border px-1.5 py-0.5 font-mono text-[9px] ${
+                            available
+                              ? getAssetConditionBadgeClass(asset.conditionStatus)
+                              : 'border-zinc-700 bg-zinc-800 text-zinc-400'
+                          }`}
                         >
                           {available ? 'AVAILABLE' : 'BOOKED / HOLD'}
                         </span>

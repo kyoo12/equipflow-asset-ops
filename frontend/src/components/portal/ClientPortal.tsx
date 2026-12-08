@@ -824,8 +824,15 @@ export function ClientPortal({ customers, onBannerError }: ClientPortalProps) {
                     </div>
                     {req.proposedPatch && (
                       <p className="mt-1.5 text-[11px] text-zinc-400">
-                        {req.proposedPatch.summary} (+
-                        {formatEur(req.proposedPatch.deltaAmountEur)})
+                        {req.proposedPatch.summary.replace(
+                          /\s*\(\+EUR\s+[0-9.,]+\)\.?$/i,
+                          '',
+                        )}
+                        {req.proposedPatch.deltaAmountEur > 0 && (
+                          <span className="ml-1 font-mono text-sky-300">
+                            (+{formatEur(req.proposedPatch.deltaAmountEur)})
+                          </span>
+                        )}
                       </p>
                     )}
                   </div>

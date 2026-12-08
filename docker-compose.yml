@@ -101,13 +101,16 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: equipflow-web
-    environment:
-      VITE_API_PROXY_TARGET: ${VITE_API_PROXY_TARGET:-http://api:5000}
     ports:
-      - "5174:5173"
+      - "5174:80"
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:80/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
 volumes:
