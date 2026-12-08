@@ -1,22 +1,23 @@
 # EquipFlow
 
-**EquipFlow** is a European B2B technical-equipment rental operations platform combining serialized asset dispatch, a token-scoped customer self-service portal, asynchronous two-way CRM/ERP integration synchronization, and human-in-the-loop AI exception triage.
+**EquipFlow** is a European B2B technical-equipment rental operations platform combining serialized asset dispatch, a token-scoped customer self-service portal, asynchronous two-way CRM/ERP integration synchronization, and human-in-the-loop exception triage.
 
 ## Core Capabilities
 
-- **Ops Control Room**: Live infrastructure telemetry (`MySQL 8.0`, `Redis 7`, `Celery Workers`, AI parser mode), operational KPIs, filterable dispatch board, serialized fleet matrix with maintenance-hold release, and split-pane booking & integration audit inspector.
+- **Ops Control Room & Divided Metrics Ribbon**: Warm-graphite operational control room (`Plus Jakarta Sans` + `JetBrains Mono`) with a divided 5-cell operational metrics ribbon, monochrome dot-indicator status discipline, serialized fleet matrix with CAD schematics, split-pane booking & integration audit inspector, and a compact 28px bottom system diagnostics bar (`MySQL 8.0`, `Redis 7`, `Celery 5`, parser telemetry).
+- **14-Day Fleet Schedule Timeline**: Horizontal 14-day Gantt matrix grouped by equipment category across all serialized units, rendering active/reserved booking bars, diagonal-hatch maintenance holds, and dashed ghost overlays for pending `AWAITING_APPROVAL` triage extensions and gear additions.
+- **Human-in-the-Loop Triage Override Patch Editor**: Inline operator override editor (`overridePatch`) on pending triage requests supporting live conflict re-evaluation, adjusted end dates, dispatch/return slot overrides, add-on serialized unit selection, and dynamic EUR delta recalculation prior to transactional `FOR UPDATE` approval.
+- **Printable EU Technical Dispatch & Bench QC Manifest**: Monochrome Swiss-grid handover sheet with studio EU VAT metadata, HubSpot deal reference, warehouse bay pick list, bench QC sign-off boxes, deterministic inline SVG Code-128 & 2D custody matrix graphics, and isolated `@media print` A4 output.
 - **Transactional Conflict Protection**: `READ COMMITTED` MySQL 8.0 transactions with canonical `ORDER BY id ASC FOR UPDATE` asset row locking prevent double-bookings across overlapping date ranges while permitting non-overlapping future reservations on units currently out on rental.
-- **Post-Return Inspection & Billing Pipeline**: Per-item inspection grading (`PASS_CLEAN`, `MINOR_WEAR`, `DAMAGE_HOLD`) transitions damaged assets automatically to `MAINTENANCE_HOLD` and queues finalized bookings for EU accounting ERP invoicing and payment link generation.
-- **Client Self-Service Portal**: B2B studio portal authenticated via `X-Portal-Token` with real-time range availability checks, equipment reservation requests, and natural-language schedule/gear change requests.
-- **Asynchronous CRM/ERP Sync & AI Exception Triage**: Celery 5 workers backed by Redis 7 parse inbound change requests (`EXTEND_DATES`, `RESCHEDULE_SLOT`, `ADD_ASSET`, `REPORT_FAULT`, `MANUAL_REVIEW`), evaluate dry-run date/asset conflicts, and execute retriable integrations against HubSpot CRM, EU Accounting ERP, Payment Link, and Dispatch Planner endpoints.
+- **Warm Architectural Stone B2B Studio Portal**: Dedicated studio light workspace (`#F4F3EF` / `#FFFFFF` / `#141413`) authenticated via `X-Portal-Token` featuring studio dispatches & folios, contextual per-booking schedule/gear amendment drawers, and a live availability catalog with technical wireframe schematics.
 
 ## Interface Previews
 
-| Ops Control Room & Dispatch Board | Split-Pane Inspection & Sync Audit |
+| Ops Control Room & Dispatch Ledger | 14-Day Fleet Schedule Timeline |
 |---|---|
-| ![Ops Dispatch Board](docs/screenshots/01-ops-dispatch-board.png) | ![Booking Inspector & Sync Trail](docs/screenshots/02-booking-inspector-sync.png) |
-| **AI Exception Triage Queue** | **Client Self-Service Rental Portal** |
-| ![AI Triage Queue](docs/screenshots/03-ai-triage-queue.png) | ![Client Self-Service Portal](docs/screenshots/04-client-self-service-portal.png) |
+| ![Ops Dispatch Board](docs/screenshots/01-ops-dispatch-board.png) | ![14-Day Fleet Schedule Timeline](docs/screenshots/02-fleet-schedule-timeline.png) |
+| **Human-in-the-Loop Triage Patch Editor** | **Client Self-Service Studio Portal** |
+| ![Triage Override Patch Editor](docs/screenshots/03-ai-triage-patch-editor.png) | ![Client Self-Service Portal](docs/screenshots/04-client-self-service-portal.png) |
 
 ---
 
@@ -24,7 +25,7 @@
 
 ```mermaid
 flowchart LR
-    Browser[Ops Staff & EU Studio Browsers] -->|HTTP :5174| Web[equipflow-web<br/>React 19 + Vite Proxy]
+    Browser[Ops Staff & EU Studio Browsers] -->|HTTP :5174| Web[equipflow-web<br/>React 19 + Nginx Proxy]
     Web -->|/api/v1/* -> http://api:5000| Api[equipflow-api<br/>Flask 3.x + Gunicorn]
     Api -->|SQLAlchemy 2.0 + PyMySQL<br/>FOR UPDATE / READ COMMITTED| MySQL[(equipflow-mysql<br/>MySQL 8.0 :3308)]
     Api -->|Enqueue tasks post-commit| Redis[(equipflow-redis<br/>Redis 7 :6381)]
@@ -97,9 +98,9 @@ Access the application:
 - **Web Application (Ops Control Room & Client Portal)**: `http://localhost:5174`
 - **Backend REST API Base**: `http://localhost:5001/api/v1`
 
-### 3. Demo Data Seeding (90-Day EU Operations History)
+### 3. Operational History Seeding (90-Day EU Dataset)
 
-On initial boot, `python -m app.bootstrap` seeds only the 3 reference EU studio accounts and 8 serialized equipment units. To populate a deterministic 90-day operational dataset (6 EU studios across NL/DE/BE, 14 serialized units at ~50% active utilization, 40 non-overlapping bookings across all lifecycle stages, 14 AI triage items including live conflict checks, and ~125 CRM/ERP/dispatch sync logs):
+On initial boot, `python -m app.bootstrap` seeds only the 3 reference EU studio accounts and 8 serialized equipment units. To populate a deterministic 90-day operational dataset (6 EU studios across NL/DE/BE, 14 serialized units at ~50% active utilization, 40 non-overlapping bookings across all lifecycle stages, 14 triage items including live conflict checks, and ~125 CRM/ERP/dispatch sync logs):
 
 ```bash
 docker compose exec api python -m app.seed_history --reset
@@ -156,7 +157,7 @@ Portal requests authenticate via the `X-Portal-Token` HTTP header or the Client 
 
 | Method & Path | Scope | Description |
 |---|---|---|
-| `GET /api/v1/health` | System | Checks MySQL, Redis, Celery worker ping, and active AI parser mode |
+| `GET /api/v1/health` | System | Checks MySQL, Redis, Celery worker ping, and active parser mode |
 | `GET /api/v1/customers` | Ops / Portal | Lists seeded EU studio accounts |
 | `GET /api/v1/assets` | Ops / Portal | Lists equipment fleet with optional `availableFrom` / `availableTo` conflict evaluation |
 | `POST /api/v1/assets/<id>/release-maintenance` | Ops | Releases an asset from `MAINTENANCE_HOLD` back to `READY` |
@@ -165,9 +166,9 @@ Portal requests authenticate via the `X-Portal-Token` HTTP header or the Client 
 | `GET /api/v1/bookings/<id>` | Ops | Fetches booking detail, line items, triage requests, and integration sync audit logs |
 | `POST /api/v1/bookings/<id>/transition` | Ops | Executes validated lifecycle transitions and post-return item inspection grading |
 | `POST /api/v1/bookings/<id>/resync` | Ops | Re-enqueues CRM, dispatch, and invoice sync tasks (supports `X-EquipFlow-Sim-Failure: 503`) |
-| `GET /api/v1/triage` | Ops | Lists AI exception triage requests and global pending count |
-| `POST /api/v1/triage` | Ops | Submits a triage request and enqueues asynchronous AI/rule analysis |
-| `POST /api/v1/triage/<id>/decide` | Ops | Approves (`APPROVE` with locked conflict re-check & total recalculation) or rejects (`REJECT`) a patch |
+| `GET /api/v1/triage` | Ops | Lists exception triage requests and global pending count |
+| `POST /api/v1/triage` | Ops | Submits a triage request and enqueues asynchronous NLP/rule analysis |
+| `POST /api/v1/triage/<id>/decide` | Ops | Approves (`APPROVE` with optional `overridePatch`, locked conflict re-check & total recalculation) or rejects (`REJECT`) a patch |
 | `GET /api/v1/portal/overview` | Portal | Returns customer-scoped bookings and triage requests for `X-Portal-Token` |
 | `POST /api/v1/portal/bookings` | Portal | Creates a customer-scoped booking bound server-side to the authenticated studio |
 | `POST /api/v1/portal/triage` | Portal | Submits a customer-scoped change request with strict booking ownership enforcement |

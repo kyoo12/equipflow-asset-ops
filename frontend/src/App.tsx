@@ -56,26 +56,48 @@ export function App() {
     setPendingAssetIds((prev) => updateSet(prev, assetId, active));
   }, []);
 
+  const isPortal = mode === 'portal';
+
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+    <div
+      className={
+        isPortal
+          ? 'light-scroll min-h-screen bg-[#F4F3EF] text-[#141413] [color-scheme:light]'
+          : 'min-h-screen bg-[#0B0C0E] pb-11 text-zinc-100 [color-scheme:dark]'
+      }
+    >
       <TopModeHeader
         mode={mode}
         onModeChange={setMode}
         pendingTriageCount={pendingTriageCount}
       />
 
-      <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
         {bannerError && (
-          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          <div
+            className={`no-print print-hide-when-manifest mb-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+              isPortal
+                ? 'border-rose-300 bg-rose-50 text-rose-900'
+                : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+            }`}
+          >
             <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+              <AlertCircle
+                className={`h-4 w-4 shrink-0 ${
+                  isPortal ? 'text-rose-700' : 'text-rose-300'
+                }`}
+              />
               <span>{bannerError}</span>
             </div>
             <button
               type="button"
               onClick={() => setBannerError(null)}
               aria-label="Dismiss error"
-              className="rounded p-1 text-rose-300 hover:bg-rose-500/20"
+              className={`rounded p-1 ${
+                isPortal
+                  ? 'text-rose-800 hover:bg-rose-100'
+                  : 'text-rose-200 hover:bg-rose-500/20'
+              }`}
             >
               <X className="h-4 w-4" />
             </button>

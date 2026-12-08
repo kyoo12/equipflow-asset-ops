@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bot, ClipboardList, Cpu } from 'lucide-react';
+import { Boxes, CalendarRange, ClipboardList, SlidersHorizontal } from 'lucide-react';
 import {
   createBooking,
   decideTriageRequest,
@@ -26,6 +26,7 @@ import type {
   CustomerDto,
   HealthResponseDto,
   ItemInspectionInput,
+  ProposedPatchDto,
   TriageRequestDto,
   TriageSourceChannel,
   TriageStatus,
@@ -33,11 +34,14 @@ import type {
 import { AssetFleetTab } from './AssetFleetTab';
 import { BookingInspectorDrawer } from './BookingInspectorDrawer';
 import { BookingsBoardTab } from './BookingsBoardTab';
+import { DispatchManifestModal } from './DispatchManifestModal';
+import { FleetTimelineTab } from './FleetTimelineTab';
 import { NewBookingModal } from './NewBookingModal';
+import { SystemStatusFooter } from './SystemStatusFooter';
 import { TelemetryKpiHeader } from './TelemetryKpiHeader';
 import { TriageQueueTab } from './TriageQueueTab';
 
-type OpsTab = 'bookings' | 'fleet' | 'triage';
+type OpsTab = 'bookings' | 'timeline' | 'fleet' | 'triage';
 
 const EMPTY_METRICS: BookingsMetricsDto = {
   activeDispatchesCount: 0,
@@ -80,8 +84,11 @@ export function OpsControlRoom({
   const [healthError, setHealthError] = useState<string | null>(null);
   const [metrics, setMetrics] = useState<BookingsMetricsDto>(EMPTY_METRICS);
   const [bookings, setBookings] = useState<BookingSummaryDto[]>([]);
+  const [allBookings, setAllBookings] = useState<BookingSummaryDto[]>([]);
   const [assets, setAssets] = useState<AssetDto[]>([]);
+  const [allAssets, setAllAssets] = useState<AssetDto[]>([]);
   const [triageItems, setTriageItems] = useState<TriageRequestDto[]>([]);
+  const [allTriageItems, setAllTriageItems] = useState<TriageRequestDto[]>([]);
 
   // Filters
   const [bookingStatusFilter, setBookingStatusFilter] = useState<BookingStatus | ''>('');
@@ -99,6 +106,7 @@ export function OpsControlRoom({
     useState<BookingDetailDto | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [newBookingOpen, setNewBookingOpen] = useState(false);
+  const [manifestOpen, setManifestOpen] = useState(false);
   const selectedBookingIdRef = useRef<string | null>(null);
   const detailReqSeqRef = useRef<number>(0);
 
@@ -106,7 +114,23 @@ export function OpsControlRoom({
     async (silent = false) => {
       if (!silent) setIsRefreshing(true);
       try {
-        const [healthRes, bookingsRes, assetsRes, triageRes] = await Promise.all([
+        const hasBookingFilter =
+          bookingStatusFilter !== '' ||
+          bookingCustomerFilter !== '' ||
+          bookingSearch.trim() !== '';
+        const hasAssetFilter =
+          assetCategoryFilter !== '' || assetConditionFilter !== '';
+        const hasTriageFilter = triageStatusFilter !== '';
+
+        const [
+          healthRes,
+          bookingsRes,
+          unfilteredBookingsRes,
+          assetsRes,
+          unfilteredAssetsRes,
+          triageRes,
+          unfilteredTriageRes,
+        ] = await Promise.all([
           fetchHealth().catch((err: unknown) => {
             setHealthError(
               err instanceof Error ? err.message : 'Health check unreachable',
@@ -119,11 +143,14 @@ export function OpsControlRoom({
               bookingCustomerFilter === '' ? undefined : bookingCustomerFilter,
             search: bookingSearch,
           }),
+          hasBookingFilter ? fetchBookings({}) : Promise.resolve(null),
           fetchAssets({
             category: assetCategoryFilter,
             conditionStatus: assetConditionFilter,
           }),
+          hasAssetFilter ? fetchAssets({}) : Promise.resolve(null),
           fetchTriageRequests(triageStatusFilter),
+          hasTriageFilter ? fetchTriageRequests('') : Promise.resolve(null),
         ]);
 
         if (healthRes) {
@@ -131,10 +158,13 @@ export function OpsControlRoom({
           setHealthError(null);
         }
         setBookings(bookingsRes.items);
+        setAllBookings(unfilteredBookingsRes ? unfilteredBookingsRes.items : bookingsRes.items);
         setMetrics(bookingsRes.metrics);
         onMetricsTriageCountChange(bookingsRes.metrics.pendingTriageCount);
         setAssets(assetsRes.items);
+        setAllAssets(unfilteredAssetsRes ? unfilteredAssetsRes.items : assetsRes.items);
         setTriageItems(triageRes.items);
+        setAllTriageItems(unfilteredTriageRes ? unfilteredTriageRes.items : triageRes.items);
 
         const targetBookingId = selectedBookingIdRef.current;
         if (targetBookingId) {
@@ -185,6 +215,7 @@ export function OpsControlRoom({
     detailReqSeqRef.current += 1;
     setSelectedBookingId(null);
     setSelectedBookingDetail(null);
+    setManifestOpen(false);
     setLoadingDetail(false);
   }
 
@@ -293,8 +324,10 @@ export function OpsControlRoom({
   async function handleDecideTriage(
     triageId: string,
     decision: 'APPROVE' | 'REJECT',
+    overridePatch?: ProposedPatchDto,
   ) {
     const targetBookingId =
+      allTriageItems.find((t) => t.id === triageId)?.bookingId ??
       triageItems.find((t) => t.id === triageId)?.bookingId ??
       selectedBookingDetail?.triageRequests.find((t) => t.id === triageId)
         ?.bookingId ??
@@ -306,7 +339,10 @@ export function OpsControlRoom({
     }
     onBannerError(null);
     try {
-      const res = await decideTriageRequest(triageId, { decision });
+      const res = await decideTriageRequest(triageId, {
+        decision,
+        ...(overridePatch ? { overridePatch } : {}),
+      });
       if (
         isTriageApproveResponse(res) &&
         selectedBookingIdRef.current === res.booking.id
@@ -345,33 +381,43 @@ export function OpsControlRoom({
 
   return (
     <>
-      <div className="space-y-6">
+      <div className="print-hide-when-manifest space-y-5">
         <TelemetryKpiHeader
-        health={health}
-        healthError={healthError}
-        metrics={metrics}
-        livePolling={livePolling}
-        onTogglePolling={() => setLivePolling((prev) => !prev)}
-        onManualRefresh={() => void refreshAll(false)}
-        isRefreshing={isRefreshing}
-        onOpenNewBooking={() => setNewBookingOpen(true)}
-      />
+          metrics={metrics}
+          onOpenNewBooking={() => setNewBookingOpen(true)}
+        />
 
       {/* Primary Workspace Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-zinc-800 pb-3">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.08] pb-2.5">
         <button
           type="button"
           onClick={() => setActiveTab('bookings')}
           className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
             activeTab === 'bookings'
-              ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-              : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+              ? 'border-[#D99B52]/50 bg-zinc-850 text-zinc-100'
+              : 'border-white/[0.07] bg-zinc-900 text-zinc-300 hover:border-white/[0.15] hover:text-zinc-100'
           }`}
         >
-          <ClipboardList className="h-4 w-4" />
-          <span>Bookings &amp; Dispatch Board</span>
-          <span className="rounded bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-zinc-300">
+          <ClipboardList className={`h-4 w-4 ${activeTab === 'bookings' ? 'text-[#D99B52]' : 'text-zinc-400'}`} />
+          <span>Dispatch Ledger</span>
+          <span className="rounded border border-white/[0.07] bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-zinc-300">
             {bookings.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('timeline')}
+          className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
+            activeTab === 'timeline'
+              ? 'border-[#D99B52]/50 bg-zinc-850 text-zinc-100'
+              : 'border-white/[0.07] bg-zinc-900 text-zinc-300 hover:border-white/[0.15] hover:text-zinc-100'
+          }`}
+        >
+          <CalendarRange className={`h-4 w-4 ${activeTab === 'timeline' ? 'text-[#D99B52]' : 'text-zinc-400'}`} />
+          <span>Fleet Timeline</span>
+          <span className="rounded border border-white/[0.07] bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-zinc-300">
+            14d
           </span>
         </button>
 
@@ -380,13 +426,13 @@ export function OpsControlRoom({
           onClick={() => setActiveTab('fleet')}
           className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
             activeTab === 'fleet'
-              ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-              : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+              ? 'border-[#D99B52]/50 bg-zinc-850 text-zinc-100'
+              : 'border-white/[0.07] bg-zinc-900 text-zinc-300 hover:border-white/[0.15] hover:text-zinc-100'
           }`}
         >
-          <Cpu className="h-4 w-4" />
-          <span>Serialized Asset Fleet Matrix</span>
-          <span className="rounded bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-zinc-300">
+          <Boxes className={`h-4 w-4 ${activeTab === 'fleet' ? 'text-[#D99B52]' : 'text-zinc-400'}`} />
+          <span>Fleet Matrix</span>
+          <span className="rounded border border-white/[0.07] bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-zinc-300">
             {assets.length}
           </span>
         </button>
@@ -396,17 +442,17 @@ export function OpsControlRoom({
           onClick={() => setActiveTab('triage')}
           className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
             activeTab === 'triage'
-              ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-              : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+              ? 'border-[#D99B52]/50 bg-zinc-850 text-zinc-100'
+              : 'border-white/[0.07] bg-zinc-900 text-zinc-300 hover:border-white/[0.15] hover:text-zinc-100'
           }`}
         >
-          <Bot className="h-4 w-4" />
-          <span>AI Exception Triage Queue</span>
+          <SlidersHorizontal className={`h-4 w-4 ${activeTab === 'triage' ? 'text-[#D99B52]' : 'text-zinc-400'}`} />
+          <span>Exception Triage</span>
           <span
-            className={`rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
               metrics.pendingTriageCount > 0
-                ? 'bg-amber-500/20 text-amber-300'
-                : 'bg-zinc-950 text-zinc-300'
+                ? 'border-[#D99B52]/40 bg-[#D99B52]/15 text-[#F3D2A2]'
+                : 'border-white/[0.07] bg-zinc-950 text-zinc-300'
             }`}
           >
             {metrics.pendingTriageCount}
@@ -431,6 +477,16 @@ export function OpsControlRoom({
         />
       )}
 
+      {activeTab === 'timeline' && (
+        <FleetTimelineTab
+          assets={allAssets}
+          bookings={allBookings}
+          triageItems={allTriageItems}
+          selectedBookingId={selectedBookingId}
+          onSelectBooking={(id) => void handleOpenBooking(id)}
+        />
+      )}
+
       {activeTab === 'fleet' && (
         <AssetFleetTab
           assets={assets}
@@ -446,10 +502,11 @@ export function OpsControlRoom({
       {activeTab === 'triage' && (
         <TriageQueueTab
           triageItems={triageItems}
-          bookings={bookings}
+          bookings={allBookings}
+          catalogAssets={allAssets}
           statusFilter={triageStatusFilter}
           onStatusFilterChange={setTriageStatusFilter}
-          onDecideTriage={(id, dec) => void handleDecideTriage(id, dec)}
+          onDecideTriage={(id, dec, overridePatch) => void handleDecideTriage(id, dec, overridePatch)}
           onSubmitOpsTriage={handleSubmitOpsTriage}
           onOpenBooking={(id) => void handleOpenBooking(id)}
           pendingTriageIds={pendingTriageIds}
@@ -458,11 +515,23 @@ export function OpsControlRoom({
       )}
       </div>
 
+      <SystemStatusFooter
+        health={health}
+        healthError={healthError}
+        livePolling={livePolling}
+        isRefreshing={isRefreshing}
+        onTogglePolling={() => setLivePolling((prev) => !prev)}
+        onManualRefresh={() => void refreshAll(false)}
+      />
+
       <BookingInspectorDrawer
         isOpen={selectedBookingId !== null}
         booking={selectedBookingId ? selectedBookingDetail : null}
+        allBookings={allBookings}
+        catalogAssets={allAssets}
         loading={loadingDetail}
         onClose={handleCloseInspector}
+        onOpenManifest={() => setManifestOpen(true)}
         onTransition={handleTransitionBooking}
         onResync={handleResyncBooking}
         onDecideTriage={handleDecideTriage}
@@ -475,6 +544,13 @@ export function OpsControlRoom({
         customers={customers}
         onClose={() => setNewBookingOpen(false)}
         onCreateBooking={handleCreateBooking}
+      />
+
+      <DispatchManifestModal
+        open={manifestOpen && selectedBookingDetail !== null}
+        booking={selectedBookingDetail}
+        assets={allAssets}
+        onClose={() => setManifestOpen(false)}
       />
     </>
   );

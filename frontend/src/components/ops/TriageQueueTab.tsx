@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Bot,
   CheckCircle2,
   Loader2,
   MessageSquarePlus,
   Send,
+  SlidersHorizontal,
   XCircle,
 } from 'lucide-react';
 import type {
+  AssetDto,
   BookingSummaryDto,
+  ProposedPatchDto,
   TriageRequestDto,
   TriageSourceChannel,
   TriageStatus,
@@ -17,18 +19,27 @@ import type {
 import {
   formatDateTimeUtc,
   formatEur,
+  formatStatusLabel,
   getTriageIntentBadgeClass,
+  getTriageIntentDotClass,
   getTriageStatusBadgeClass,
+  getTriageStatusDotClass,
   SLOT_WINDOW_LABELS,
   TRIAGE_CHANNEL_LABELS,
 } from '../../utils/format';
+import { TriagePatchEditor } from './TriagePatchEditor';
 
 interface TriageQueueTabProps {
   triageItems: TriageRequestDto[];
   bookings: BookingSummaryDto[];
+  catalogAssets: AssetDto[];
   statusFilter: TriageStatus | '';
   onStatusFilterChange: (status: TriageStatus | '') => void;
-  onDecideTriage: (triageId: string, decision: 'APPROVE' | 'REJECT') => void;
+  onDecideTriage: (
+    triageId: string,
+    decision: 'APPROVE' | 'REJECT',
+    overridePatch?: ProposedPatchDto,
+  ) => void;
   onSubmitOpsTriage: (
     bookingId: string,
     sourceChannel: TriageSourceChannel,
@@ -50,6 +61,7 @@ const TRIAGE_STATUS_OPTIONS: Array<{ value: TriageStatus | ''; label: string }> 
 export function TriageQueueTab({
   triageItems,
   bookings,
+  catalogAssets,
   statusFilter,
   onStatusFilterChange,
   onDecideTriage,
@@ -64,6 +76,19 @@ export function TriageQueueTab({
     useState<TriageSourceChannel>('INBOUND_EMAIL_SIM');
   const [rawMessage, setRawMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [editingTriageIds, setEditingTriageIds] = useState<Set<string>>(new Set());
+
+  const bookingsById = useMemo(() => new Map(bookings.map((b) => [b.id, b])), [bookings]);
+
+  function toggleEditor(triageId: string, forceOpen?: boolean) {
+    setEditingTriageIds((prev) => {
+      const next = new Set(prev);
+      const shouldOpen = forceOpen !== undefined ? forceOpen : !next.has(triageId);
+      if (shouldOpen) next.add(triageId);
+      else next.delete(triageId);
+      return next;
+    });
+  }
 
   const activeBookings = bookings.filter(
     (b) => b.status !== 'COMPLETED' && b.status !== 'CANCELLED',
@@ -94,8 +119,8 @@ export function TriageQueueTab({
               onClick={() => onStatusFilterChange(opt.value)}
               className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                 statusFilter === opt.value
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                  : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                  ? 'border-[#D99B52]/50 bg-zinc-850 text-zinc-100'
+                  : 'border-white/[0.07] bg-zinc-950 text-zinc-300 hover:border-white/[0.16] hover:text-zinc-100'
               }`}
             >
               {opt.label}
@@ -184,7 +209,7 @@ export function TriageQueueTab({
             <button
               type="submit"
               disabled={submitting || !rawMessage.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#D99B52] px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-[#E3AA66] disabled:opacity-50"
             >
               {submitting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -199,9 +224,9 @@ export function TriageQueueTab({
 
       {triageItems.length === 0 ? (
         <div className="rounded-xl border border-zinc-800 bg-zinc-900 px-6 py-16 text-center">
-          <Bot className="mx-auto h-8 w-8 text-zinc-600" />
+          <SlidersHorizontal className="mx-auto h-8 w-8 text-zinc-400" />
           <p className="mt-3 text-sm font-medium text-zinc-300">
-            AI Exception Triage Queue is clear
+            Exception Triage Queue is clear
           </p>
           <p className="mt-1 text-xs text-zinc-500">
             Schedule extensions, slot changes, add-on gear requests, and field fault
@@ -215,10 +240,12 @@ export function TriageQueueTab({
               pendingTriageIds.has(item.id) || pendingBookingIds.has(item.bookingId);
             const canDecide = item.status === 'AWAITING_APPROVAL';
             const patch = item.proposedPatch;
+            const editorOpen = canDecide && editingTriageIds.has(item.id);
 
             return (
               <article
                 key={item.id}
+                data-testid={`triage-card-${item.bookingRef}`}
                 className="rounded-xl border border-zinc-800 bg-zinc-900 p-4 transition-colors hover:border-zinc-700"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -226,7 +253,7 @@ export function TriageQueueTab({
                     <button
                       type="button"
                       onClick={() => onOpenBooking(item.bookingId)}
-                      className="rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-amber-300 hover:border-amber-500/50"
+                      className="rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-[#E7B574] hover:border-[#D99B52]"
                     >
                       {item.bookingRef}
                     </button>
@@ -237,32 +264,34 @@ export function TriageQueueTab({
                       {TRIAGE_CHANNEL_LABELS[item.sourceChannel]}
                     </span>
                     <span
-                      className={`inline-flex rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${getTriageStatusBadgeClass(
+                      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${getTriageStatusBadgeClass(
                         item.status,
                       )}`}
                     >
-                      {item.status}
+                      <span className={`h-1.5 w-1.5 rounded-full ${getTriageStatusDotClass(item.status)}`} />
+                      {formatStatusLabel(item.status)}
                     </span>
                     {item.parsedIntent && (
                       <span
-                        className={`inline-flex rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${getTriageIntentBadgeClass(
+                        className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${getTriageIntentBadgeClass(
                           item.parsedIntent,
                         )}`}
                       >
-                        {item.parsedIntent}
+                        <span className={`h-1.5 w-1.5 rounded-full ${getTriageIntentDotClass(item.parsedIntent)}`} />
+                        {formatStatusLabel(item.parsedIntent)}
                       </span>
                     )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     {item.conflictFree === true && (
-                      <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                        <CheckCircle2 className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-1.5 rounded border border-white/[0.09] bg-zinc-900 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                         CONFLICT FREE
                       </span>
                     )}
                     {item.conflictFree === false && (
-                      <span className="inline-flex items-center gap-1 rounded border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-300">
+                      <span className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-200">
                         <AlertTriangle className="h-3 w-3" />
                         OVERLAP DETECTED
                       </span>
@@ -352,26 +381,42 @@ export function TriageQueueTab({
                           : 'Waiting for Celery worker completion'}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canDecide && (
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => toggleEditor(item.id)}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-40 ${
+                            editorOpen
+                              ? 'border-[#D99B52] bg-[#D99B52]/15 text-[#F3D2A2]'
+                              : 'border-white/[0.10] bg-zinc-900 text-zinc-200 hover:border-white/[0.22]'
+                          }`}
+                        >
+                          <SlidersHorizontal className="h-3.5 w-3.5 text-[#D99B52]" />
+                          <span>Modify Patch</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        disabled={!canDecide || isPending || item.conflictFree === false}
+                        disabled={!canDecide || isPending || item.conflictFree === false || item.parsedIntent === 'MANUAL_REVIEW'}
                         onClick={() => onDecideTriage(item.id, 'APPROVE')}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#D99B52] px-3 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-[#E3AA66] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {isPending ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <CheckCircle2 className="h-3.5 w-3.5" />
                         )}
-                        <span>Approve &amp; Apply</span>
+                        <span>Approve</span>
                       </button>
 
                       <button
                         type="button"
                         disabled={!canDecide || isPending}
                         onClick={() => onDecideTriage(item.id, 'REJECT')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-2 text-xs font-medium text-rose-200 transition-colors hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {isPending ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -383,6 +428,21 @@ export function TriageQueueTab({
                     </div>
                   </div>
                 </div>
+
+                {editorOpen && (
+                  <TriagePatchEditor
+                    triage={item}
+                    booking={bookingsById.get(item.bookingId)}
+                    allBookings={bookings}
+                    catalogAssets={catalogAssets}
+                    disabled={isPending}
+                    onCancel={() => toggleEditor(item.id, false)}
+                    onApproveOverride={(overridePatch) => {
+                      toggleEditor(item.id, false);
+                      onDecideTriage(item.id, 'APPROVE', overridePatch);
+                    }}
+                  />
+                )}
               </article>
             );
           })}

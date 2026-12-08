@@ -5,45 +5,65 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
+  FileText,
   Loader2,
   RefreshCw,
+  SlidersHorizontal,
   X,
   XCircle,
 } from 'lucide-react';
 import type {
+  AssetDto,
   BookingDetailDto,
   BookingStatus,
+  BookingSummaryDto,
   InspectionGrade,
   ItemInspectionInput,
+  ProposedPatchDto,
 } from '../../types/api';
 import {
   BOOKING_LIFECYCLE_STEPS,
   BOOKING_TRANSITION_ACTION_LABELS,
   formatDateTimeUtc,
   formatEur,
+  formatStatusLabel,
   getBookingStatusBadgeClass,
+  getBookingStatusDotClass,
   getInspectionGradeBadgeClass,
+  getInspectionGradeDotClass,
   getInvoiceStatusBadgeClass,
+  getInvoiceStatusDotClass,
   getSyncStatusBadgeClass,
+  getSyncStatusDotClass,
   getTriageIntentBadgeClass,
+  getTriageIntentDotClass,
   getTriageStatusBadgeClass,
+  getTriageStatusDotClass,
   NEXT_BOOKING_TRANSITIONS,
   SLOT_WINDOW_LABELS,
   TARGET_SYSTEM_LABELS,
 } from '../../utils/format';
+import { TriagePatchEditor } from './TriagePatchEditor';
 
 interface BookingInspectorDrawerProps {
   isOpen: boolean;
   booking: BookingDetailDto | null;
+  allBookings: BookingSummaryDto[];
+  catalogAssets: AssetDto[];
   loading: boolean;
   onClose: () => void;
+  onOpenManifest: () => void;
   onTransition: (
     bookingId: string,
     targetStatus: BookingStatus,
     itemInspections?: ItemInspectionInput[],
   ) => Promise<void>;
   onResync: (bookingId: string, simulateFailure: boolean) => Promise<void>;
-  onDecideTriage: (triageId: string, decision: 'APPROVE' | 'REJECT') => Promise<void>;
+  onDecideTriage: (
+    triageId: string,
+    decision: 'APPROVE' | 'REJECT',
+    overridePatch?: ProposedPatchDto,
+  ) => Promise<void>;
   pendingBookingIds: Set<string>;
   pendingTriageIds: Set<string>;
 }
@@ -56,8 +76,11 @@ interface InspectionDraft {
 export function BookingInspectorDrawer({
   isOpen,
   booking,
+  allBookings,
+  catalogAssets,
   loading,
   onClose,
+  onOpenManifest,
   onTransition,
   onResync,
   onDecideTriage,
@@ -69,7 +92,18 @@ export function BookingInspectorDrawer({
   >({});
   const [simulate503, setSimulate503] = useState(false);
   const [expandedLogIds, setExpandedLogIds] = useState<Set<number>>(new Set());
+  const [editingTriageIds, setEditingTriageIds] = useState<Set<string>>(new Set());
   const prevBookingScopeRef = useRef<string>('');
+
+  function togglePatchEditor(triageId: string, forceOpen?: boolean) {
+    setEditingTriageIds((prev) => {
+      const next = new Set(prev);
+      const shouldOpen = forceOpen !== undefined ? forceOpen : !next.has(triageId);
+      if (shouldOpen) next.add(triageId);
+      else next.delete(triageId);
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!booking) {
@@ -167,7 +201,7 @@ export function BookingInspectorDrawer({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-[2px]">
+    <div className="no-print print-hide-when-manifest fixed inset-0 z-40 flex justify-end bg-black/60 backdrop-blur-[2px]">
       <div
         className="fixed inset-0"
         aria-hidden="true"
@@ -182,22 +216,24 @@ export function BookingInspectorDrawer({
           {booking ? (
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-base font-semibold tabular-nums text-amber-300">
+                <span className="font-mono text-base font-semibold tabular-nums text-zinc-100">
                   {booking.bookingRef}
                 </span>
                 <span
-                  className={`inline-flex rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${getBookingStatusBadgeClass(
+                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${getBookingStatusBadgeClass(
                     booking.status,
                   )}`}
                 >
-                  {booking.status}
+                  <span className={`h-1.5 w-1.5 rounded-full ${getBookingStatusDotClass(booking.status)}`} />
+                  {formatStatusLabel(booking.status)}
                 </span>
                 <span
-                  className={`inline-flex rounded border px-2 py-0.5 font-mono text-[11px] ${getInvoiceStatusBadgeClass(
+                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] ${getInvoiceStatusBadgeClass(
                     booking.invoiceStatus,
                   )}`}
                 >
-                  {booking.invoiceStatus}
+                  <span className={`h-1.5 w-1.5 rounded-full ${getInvoiceStatusDotClass(booking.invoiceStatus)}`} />
+                  {formatStatusLabel(booking.invoiceStatus)}
                 </span>
               </div>
               <p className="mt-1 text-xs text-zinc-400">
@@ -220,14 +256,27 @@ export function BookingInspectorDrawer({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close inspector"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {booking && (
+              <button
+                type="button"
+                onClick={onOpenManifest}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-zinc-850 px-3 py-1.5 text-xs font-medium text-zinc-100 transition-colors hover:border-[#D99B52]/60 hover:bg-zinc-800"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#D99B52]" />
+                <span>Dispatch Manifest</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close inspector"
+              className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {booking && (
@@ -277,9 +326,9 @@ export function BookingInspectorDrawer({
                   <span>
                     {booking.startDate} → {booking.endDate}
                   </span>
-                  <span className="mx-2 text-zinc-600">|</span>
+                  <span className="mx-2 text-zinc-400">|</span>
                   <span>OUT {SLOT_WINDOW_LABELS[booking.dispatchSlot]}</span>
-                  <span className="mx-1 text-zinc-600">/</span>
+                  <span className="mx-1 text-zinc-400">/</span>
                   <span>IN {SLOT_WINDOW_LABELS[booking.returnSlot]}</span>
                 </div>
 
@@ -298,8 +347,8 @@ export function BookingInspectorDrawer({
                         onClick={() => handleTransitionClick(target)}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                           isCancel
-                            ? 'border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
-                            : 'bg-amber-500 text-zinc-950 hover:bg-amber-400'
+                            ? 'border border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25'
+                            : 'bg-[#D99B52] text-zinc-950 hover:bg-[#E3AA66]'
                         }`}
                       >
                         {isBookingPending && (
@@ -357,11 +406,12 @@ export function BookingInspectorDrawer({
                         </div>
 
                         <span
-                          className={`rounded border px-2 py-0.5 font-mono text-[10px] ${getInspectionGradeBadgeClass(
+                          className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] ${getInspectionGradeBadgeClass(
                             item.inspectionGrade,
                           )}`}
                         >
-                          {item.inspectionGrade}
+                          <span className={`h-1.5 w-1.5 rounded-full ${getInspectionGradeDotClass(item.inspectionGrade)}`} />
+                          {formatStatusLabel(item.inspectionGrade)}
                         </span>
                       </div>
 
@@ -429,8 +479,9 @@ export function BookingInspectorDrawer({
                 </h3>
                 <div className="mt-3 space-y-2.5">
                   {booking.triageRequests.map((tr) => {
-                    const isTriagePending = pendingTriageIds.has(tr.id);
+                    const isTriagePending = pendingTriageIds.has(tr.id) || isBookingPending;
                     const canDecide = tr.status === 'AWAITING_APPROVAL';
+                    const editorOpen = canDecide && editingTriageIds.has(tr.id);
                     return (
                       <div
                         key={tr.id}
@@ -439,24 +490,26 @@ export function BookingInspectorDrawer({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${getTriageStatusBadgeClass(
+                              className={`inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${getTriageStatusBadgeClass(
                                 tr.status,
                               )}`}
                             >
-                              {tr.status}
+                              <span className={`h-1.5 w-1.5 rounded-full ${getTriageStatusDotClass(tr.status)}`} />
+                              {formatStatusLabel(tr.status)}
                             </span>
                             {tr.parsedIntent && (
                               <span
-                                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${getTriageIntentBadgeClass(
+                                className={`inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${getTriageIntentBadgeClass(
                                   tr.parsedIntent,
                                 )}`}
                               >
-                                {tr.parsedIntent}
+                                <span className={`h-1.5 w-1.5 rounded-full ${getTriageIntentDotClass(tr.parsedIntent)}`} />
+                                {formatStatusLabel(tr.parsedIntent)}
                               </span>
                             )}
                           </div>
                           {tr.proposedPatch && (
-                            <span className="font-mono text-[11px] text-amber-300">
+                            <span className="font-mono text-[11px] text-[#E7B574]">
                               +{formatEur(tr.proposedPatch.deltaAmountEur)}
                             </span>
                           )}
@@ -474,16 +527,29 @@ export function BookingInspectorDrawer({
                           </p>
                         )}
                         {canDecide && (
-                          <div className="mt-2.5 flex items-center gap-2">
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={isTriagePending}
+                              onClick={() => togglePatchEditor(tr.id)}
+                              className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-40 ${
+                                editorOpen
+                                  ? 'border-[#D99B52] bg-[#D99B52]/15 text-[#F3D2A2]'
+                                  : 'border-white/[0.10] bg-zinc-900 text-zinc-200 hover:border-white/[0.22]'
+                              }`}
+                            >
+                              <SlidersHorizontal className="h-3 w-3 text-[#D99B52]" />
+                              <span>Modify Patch</span>
+                            </button>
                             <button
                               type="button"
                               disabled={
                                 isTriagePending ||
-                                isBookingPending ||
-                                tr.conflictFree === false
+                                tr.conflictFree === false ||
+                                tr.parsedIntent === 'MANUAL_REVIEW'
                               }
-                              onClick={() => onDecideTriage(tr.id, 'APPROVE')}
-                              className="inline-flex items-center gap-1 rounded bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-40"
+                              onClick={() => void onDecideTriage(tr.id, 'APPROVE')}
+                              className="inline-flex items-center gap-1 rounded bg-[#D99B52] px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-[#E3AA66] disabled:opacity-40"
                             >
                               {isTriagePending ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -494,14 +560,29 @@ export function BookingInspectorDrawer({
                             </button>
                             <button
                               type="button"
-                              disabled={isTriagePending || isBookingPending}
-                              onClick={() => onDecideTriage(tr.id, 'REJECT')}
-                              className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-40"
+                              disabled={isTriagePending}
+                              onClick={() => void onDecideTriage(tr.id, 'REJECT')}
+                              className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-medium text-rose-200 hover:bg-rose-500/25 disabled:opacity-40"
                             >
                               <XCircle className="h-3 w-3" />
                               <span>Reject</span>
                             </button>
                           </div>
+                        )}
+                        {editorOpen && (
+                          <TriagePatchEditor
+                            triage={tr}
+                            booking={booking}
+                            allBookings={allBookings}
+                            catalogAssets={catalogAssets}
+                            disabled={isTriagePending}
+                            compact
+                            onCancel={() => togglePatchEditor(tr.id, false)}
+                            onApproveOverride={(overridePatch) => {
+                              togglePatchEditor(tr.id, false);
+                              void onDecideTriage(tr.id, 'APPROVE', overridePatch);
+                            }}
+                          />
                         )}
                       </div>
                     );
@@ -582,10 +663,11 @@ export function BookingInspectorDrawer({
                               {log.operation}
                             </span>
                             <span
-                              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${getSyncStatusBadgeClass(
+                              className={`inline-flex items-center gap-1.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${getSyncStatusBadgeClass(
                                 log.status,
                               )}`}
                             >
+                              <span className={`h-1.5 w-1.5 rounded-full ${getSyncStatusDotClass(log.status)}`} />
                               {log.status}
                             </span>
                           </div>

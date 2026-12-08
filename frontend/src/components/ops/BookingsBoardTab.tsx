@@ -3,9 +3,13 @@ import type { BookingStatus, BookingSummaryDto, CustomerDto } from '../../types/
 import {
   BOOKING_TRANSITION_ACTION_LABELS,
   formatEur,
+  formatStatusLabel,
   getBookingStatusBadgeClass,
+  getBookingStatusDotClass,
   getInvoiceStatusBadgeClass,
+  getInvoiceStatusDotClass,
   getSyncStatusBadgeClass,
+  getSyncStatusDotClass,
   NEXT_BOOKING_TRANSITIONS,
   SLOT_WINDOW_LABELS,
 } from '../../utils/format';
@@ -61,8 +65,8 @@ export function BookingsBoardTab({
               onClick={() => onStatusFilterChange(opt.value)}
               className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                 statusFilter === opt.value
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                  : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                  ? 'border-[#D99B52]/50 bg-zinc-850 text-zinc-100'
+                  : 'border-white/[0.07] bg-zinc-950 text-zinc-300 hover:border-white/[0.16] hover:text-zinc-100'
               }`}
             >
               {opt.label}
@@ -139,8 +143,8 @@ export function BookingsBoardTab({
                       onClick={() => onSelectBooking(booking.id)}
                       className={`cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-amber-500/10'
-                          : 'hover:bg-zinc-800/50'
+                          ? 'bg-[#D99B52]/[0.09]'
+                          : 'hover:bg-zinc-850'
                       }`}
                     >
                       <td className="whitespace-nowrap px-4 py-3 align-top">
@@ -201,29 +205,32 @@ export function BookingsBoardTab({
 
                       <td className="whitespace-nowrap px-4 py-3 align-top">
                         <span
-                          className={`inline-flex rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${getBookingStatusBadgeClass(
+                          className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[10px] font-medium ${getBookingStatusBadgeClass(
                             booking.status,
                           )}`}
                         >
-                          {booking.status}
+                          <span className={`h-1.5 w-1.5 rounded-full ${getBookingStatusDotClass(booking.status)}`} />
+                          {formatStatusLabel(booking.status)}
                         </span>
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-3 align-top">
                         <div className="flex flex-col gap-1">
                           <span
-                            className={`inline-flex w-fit rounded border px-1.5 py-0.5 font-mono text-[10px] ${getSyncStatusBadgeClass(
+                            className={`inline-flex w-fit items-center gap-1.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${getSyncStatusBadgeClass(
                               booking.hubspotSyncStatus,
                             )}`}
                           >
+                            <span className={`h-1.5 w-1.5 rounded-full ${getSyncStatusDotClass(booking.hubspotSyncStatus)}`} />
                             HS: {booking.hubspotSyncStatus}
                           </span>
                           <span
-                            className={`inline-flex w-fit rounded border px-1.5 py-0.5 font-mono text-[10px] ${getInvoiceStatusBadgeClass(
+                            className={`inline-flex w-fit items-center gap-1.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${getInvoiceStatusBadgeClass(
                               booking.invoiceStatus,
                             )}`}
                           >
-                            INV: {booking.invoiceStatus}
+                            <span className={`h-1.5 w-1.5 rounded-full ${getInvoiceStatusDotClass(booking.invoiceStatus)}`} />
+                            INV: {formatStatusLabel(booking.invoiceStatus)}
                           </span>
                         </div>
                       </td>
@@ -246,7 +253,7 @@ export function BookingsBoardTab({
                             {isPending ? (
                               <Loader2 className="h-3 w-3 animate-spin" />
                             ) : (
-                              <ArrowRight className="h-3 w-3 text-amber-400" />
+                              <ArrowRight className="h-3 w-3 text-[#D99B52]" />
                             )}
                             <span>{BOOKING_TRANSITION_ACTION_LABELS[primaryNext]}</span>
                           </button>

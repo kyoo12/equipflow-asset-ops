@@ -51,6 +51,10 @@ export function addDaysIsoDate(baseDate: string, days: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+export function formatStatusLabel(raw: string): string {
+  return raw.replace(/_/g, ' ');
+}
+
 export const SLOT_WINDOW_LABELS: Record<SlotWindow, string> = {
   MORNING_08_12: '08:00–12:00',
   AFTERNOON_12_16: '12:00–16:00',
@@ -70,6 +74,14 @@ export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
   MEASUREMENT: 'Measurement',
   RIGGING: 'Rigging',
 };
+
+export const ASSET_CATEGORY_ORDER: AssetCategory[] = [
+  'OPTICS',
+  'LIGHTING',
+  'POWER',
+  'MEASUREMENT',
+  'RIGGING',
+];
 
 export const BOOKING_LIFECYCLE_STEPS: BookingStatus[] = [
   'RESERVED',
@@ -100,110 +112,199 @@ export const BOOKING_TRANSITION_ACTION_LABELS: Record<BookingStatus, string> = {
   CANCELLED: 'Cancel Booking',
 };
 
+const MONO_DARK_PILL = 'border-white/[0.08] bg-zinc-900 text-zinc-200';
+const MONO_DARK_MUTED_PILL = 'border-white/[0.07] bg-zinc-900/80 text-zinc-300';
+const ANOMALY_DARK_PILL = 'border-rose-500/40 bg-rose-500/15 text-rose-200';
+
+const MONO_LIGHT_PILL = 'border-[#DAD7CE] bg-[#F7F6F2] text-[#141413]';
+const ANOMALY_LIGHT_PILL = 'border-rose-300 bg-rose-50 text-rose-900';
+
 export function getBookingStatusBadgeClass(status: BookingStatus): string {
   switch (status) {
-    case 'RESERVED':
-      return 'bg-sky-500/10 text-sky-300 border-sky-500/30';
-    case 'DISPATCHED':
-      return 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30';
-    case 'ACTIVE_ON_SITE':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
-    case 'RETURN_SCHEDULED':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
-    case 'IN_INSPECTION':
-      return 'bg-orange-500/10 text-orange-300 border-orange-500/30';
     case 'COMPLETED':
-      return 'bg-zinc-700/40 text-zinc-300 border-zinc-600/40';
+      return MONO_DARK_MUTED_PILL;
     case 'CANCELLED':
-      return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+      return ANOMALY_DARK_PILL;
+    default:
+      return MONO_DARK_PILL;
+  }
+}
+
+export function getBookingStatusDotClass(status: BookingStatus): string {
+  switch (status) {
+    case 'RESERVED':
+      return 'bg-sky-400';
+    case 'DISPATCHED':
+      return 'bg-indigo-400';
+    case 'ACTIVE_ON_SITE':
+      return 'bg-emerald-400';
+    case 'RETURN_SCHEDULED':
+      return 'bg-[#D99B52]';
+    case 'IN_INSPECTION':
+      return 'bg-amber-400';
+    case 'COMPLETED':
+      return 'bg-zinc-400';
+    case 'CANCELLED':
+      return 'bg-rose-400';
   }
 }
 
 export function getAssetConditionBadgeClass(status: AssetConditionStatus): string {
+  if (status === 'MAINTENANCE_HOLD') {
+    return ANOMALY_DARK_PILL;
+  }
+  return MONO_DARK_PILL;
+}
+
+export function getAssetConditionDotClass(status: AssetConditionStatus): string {
   switch (status) {
     case 'READY':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-400';
     case 'OUT_ON_RENTAL':
-      return 'bg-sky-500/10 text-sky-300 border-sky-500/30';
+      return 'bg-sky-400';
     case 'IN_INSPECTION':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
+      return 'bg-[#D99B52]';
     case 'MAINTENANCE_HOLD':
-      return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+      return 'bg-rose-400';
   }
 }
 
 export function getSyncStatusBadgeClass(
   status: HubspotSyncStatus | SyncLogStatus | CrmSyncStatus,
 ): string {
+  if (status === 'FAILED' || status === 'SYNC_ERROR') {
+    return ANOMALY_DARK_PILL;
+  }
+  return MONO_DARK_PILL;
+}
+
+export function getSyncStatusDotClass(
+  status: HubspotSyncStatus | SyncLogStatus | CrmSyncStatus,
+): string {
   switch (status) {
     case 'SYNCED':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-400';
     case 'PENDING':
     case 'PENDING_SYNC':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
+      return 'bg-[#D99B52]';
     case 'RETRYING':
-      return 'bg-orange-500/10 text-orange-300 border-orange-500/30';
+      return 'bg-amber-400';
     case 'FAILED':
     case 'SYNC_ERROR':
-      return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+      return 'bg-rose-400';
   }
 }
 
 export function getInvoiceStatusBadgeClass(status: InvoiceStatus): string {
+  if (status === 'SYNC_FAILED') {
+    return ANOMALY_DARK_PILL;
+  }
+  if (status === 'UNBILLED') {
+    return MONO_DARK_MUTED_PILL;
+  }
+  return MONO_DARK_PILL;
+}
+
+export function getInvoiceStatusDotClass(status: InvoiceStatus): string {
   switch (status) {
     case 'UNBILLED':
-      return 'bg-zinc-800 text-zinc-400 border-zinc-700';
+      return 'bg-zinc-400';
     case 'DRAFT_QUEUED':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
+      return 'bg-[#D99B52]';
     case 'INVOICED':
-      return 'bg-sky-500/10 text-sky-300 border-sky-500/30';
+      return 'bg-sky-400';
     case 'PAID':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-400';
     case 'SYNC_FAILED':
-      return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+      return 'bg-rose-400';
   }
 }
 
 export function getTriageStatusBadgeClass(status: TriageStatus): string {
+  if (status === 'REJECTED') {
+    return ANOMALY_DARK_PILL;
+  }
+  return MONO_DARK_PILL;
+}
+
+export function getTriageStatusDotClass(status: TriageStatus): string {
   switch (status) {
     case 'QUEUED_FOR_AI':
-      return 'bg-sky-500/10 text-sky-300 border-sky-500/30';
+      return 'bg-sky-400';
     case 'AWAITING_APPROVAL':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
+      return 'bg-[#D99B52]';
     case 'APPROVED_APPLIED':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-400';
     case 'REJECTED':
-      return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+      return 'bg-rose-400';
   }
 }
 
 export function getTriageIntentBadgeClass(intent: TriageIntent | null): string {
+  if (intent === 'REPORT_FAULT') {
+    return ANOMALY_DARK_PILL;
+  }
+  return MONO_DARK_PILL;
+}
+
+export function getTriageIntentDotClass(intent: TriageIntent | null): string {
   switch (intent) {
     case 'EXTEND_DATES':
-      return 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30';
+      return 'bg-[#D99B52]';
     case 'RESCHEDULE_SLOT':
-      return 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30';
+      return 'bg-sky-400';
     case 'ADD_ASSET':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-400';
     case 'REPORT_FAULT':
-      return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+      return 'bg-rose-400';
     case 'MANUAL_REVIEW':
     case null:
-      return 'bg-zinc-800 text-zinc-300 border-zinc-700';
+      return 'bg-zinc-400';
   }
 }
 
 export function getInspectionGradeBadgeClass(grade: InspectionGrade): string {
+  if (grade === 'DAMAGE_HOLD') {
+    return ANOMALY_DARK_PILL;
+  }
+  return MONO_DARK_PILL;
+}
+
+export function getInspectionGradeDotClass(grade: InspectionGrade): string {
   switch (grade) {
     case 'PENDING':
-      return 'bg-zinc-800 text-zinc-400 border-zinc-700';
+      return 'bg-zinc-400';
     case 'PASS_CLEAN':
-      return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-400';
     case 'MINOR_WEAR':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
+      return 'bg-[#D99B52]';
     case 'DAMAGE_HOLD':
-      return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+      return 'bg-rose-400';
   }
+}
+
+export function getPortalBookingBadgeClass(status: BookingStatus): string {
+  return status === 'CANCELLED' ? ANOMALY_LIGHT_PILL : MONO_LIGHT_PILL;
+}
+
+export function getPortalInvoiceBadgeClass(status: InvoiceStatus): string {
+  return status === 'SYNC_FAILED' ? ANOMALY_LIGHT_PILL : MONO_LIGHT_PILL;
+}
+
+export function getPortalSyncBadgeClass(
+  status: HubspotSyncStatus | SyncLogStatus | CrmSyncStatus,
+): string {
+  return status === 'FAILED' || status === 'SYNC_ERROR'
+    ? ANOMALY_LIGHT_PILL
+    : MONO_LIGHT_PILL;
+}
+
+export function getPortalTriageStatusBadgeClass(status: TriageStatus): string {
+  return status === 'REJECTED' ? ANOMALY_LIGHT_PILL : MONO_LIGHT_PILL;
+}
+
+export function getPortalTriageIntentBadgeClass(intent: TriageIntent | null): string {
+  return intent === 'REPORT_FAULT' ? ANOMALY_LIGHT_PILL : MONO_LIGHT_PILL;
 }
 
 export const TARGET_SYSTEM_LABELS: Record<SyncTargetSystem, string> = {
